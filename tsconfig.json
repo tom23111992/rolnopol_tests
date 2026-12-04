@@ -19,6 +19,9 @@
       "@config": ["./src/config/index.ts"],
       "@config/*": ["./src/config/*"],
       "@pages": ["./src/pages/index.ts"],
+      "@api": ["./src/api/index.ts"],
+      "@mocks": ["./src/mocks/index.ts"],
+      "@mocks/*": ["./src/mocks/*"],
       "@fixtures": ["./src/fixtures/index.ts"],
       "@data/*": ["./src/data/*"]
     }
