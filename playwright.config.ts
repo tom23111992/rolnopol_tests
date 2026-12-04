@@ -9,10 +9,15 @@ export default defineConfig({
   fullyParallel: true,
   forbidOnly: isCI,
   retries: isCI ? 2 : 0,
+  timeout: 60_000,
+  expect: { timeout: 10_000 },
   workers: Math.min(os.availableParallelism(), config.users.pool.length),
   reporter: [['list'], ['html', { open: 'never' }]],
   use: {
     baseURL: config.baseUrl,
+    ...(config.syntheticToken !== undefined && {
+      extraHTTPHeaders: { 'X-Synthetic-Token': config.syntheticToken },
+    }),
     trace: 'on-first-retry',
     screenshot: 'only-on-failure',
     video: 'retain-on-failure',

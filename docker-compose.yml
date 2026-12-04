@@ -6,6 +6,10 @@ services:
         ROLNOPOL_REF: ${ROLNOPOL_REF:-02751a9497d28817b7a0071bdc50e9d8549585ac}
     image: rolnopol-under-test:local
     container_name: rolnopol
+    environment:
+      SYNTHETIC_TOKEN: ${SYNTHETIC_TOKEN:-rolnopol-local-synthetic-token}
+    volumes:
+      - ./docker/feature-flags.ini:/app/feature-flags.ini:ro
     ports:
       - '${APP_PORT:-3000}:3000'
     restart: unless-stopped
