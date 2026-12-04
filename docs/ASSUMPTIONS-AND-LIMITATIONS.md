@@ -1,0 +1,65 @@
+# Assumptions and limitations
+
+What the framework takes for granted, where it stops, and what was found in the application while writing the tests. For the design see [Architecture](./ARCHITECTURE.md); for running the tests see the [README](../README.md).
+
+## Assumptions
+
+### Application under test
+
+- Tests run against Rolnopol at a **pinned revision** (`ROLNOPOL_REF` in `docker-compose.yml`, currently v1.127.0). Expected texts, page structure and API responses are those of that revision; a newer version may need the tests or `npm run users:sync` to be updated.
+- The application is started from this repository with Docker Compose. It keeps its data in JSON files inside the container, so a fresh container always starts from the same seed data.
+- The test instance runs with `SYNTHETIC_TOKEN` and the `syntheticMonitoringEnabled` flag pinned on (`docker/feature-flags.ini`). Requests carrying the token skip the per-IP rate limit, which parallel tests would otherwise exceed.
+- Feature flags keep their default values, except the one above. Mocked tests switch flags on only in the browser.
+
+### Accounts and data
+
+- The seeded demo accounts exist on every environment under the same roles: `withData` (account with farm data), `empty` (no data, balance 0), `pool` (accounts for workers) and `admin`.
+- `withData` has fields, animals, staff, transactions and at least one active offer; `empty` has nothing. Several API tests rely on this.
+- Tests may create users and data on the environment. Every user a test creates is deleted after it; seeded accounts are only read or used for operations the application rejects.
+- Test data is unique per run (UUID suffix), so tests do not depend on the state left by earlier runs.
+
+### Environment and tooling
+
+- Node.js 22 or newer, Docker with Compose v2, Chromium installed by Playwright.
+- A new environment (dev, qa) is added as one JSON file in `src/config/envs/`; secrets come from environment variables or CI secrets through `${VAR}` placeholders.
+- CI runs on GitHub-hosted `ubuntu-latest` runners; every job starts its own application instance.
+
+## Limitations
+
+### Scope
+
+- **One browser.** UI and mocked tests run in Chromium only. Adding Firefox or WebKit is a new project in `playwright.config.ts`, but the tests were not checked there.
+- **One environment.** Only `local` exists. The configuration supports more, but none was available to verify against.
+- **No visual, accessibility or load tests.** The API response time budget checks single calls in a functional test, not behaviour under load.
+- **Pages hidden by the server.** Some pages (for example `/weather.html`) are blocked on the server when their feature flag is off and return the 404 page. Browser mocks cannot help there, because the HTML never reaches the browser.
+
+### Timing
+
+- The application is slow under parallel load: pages and form submissions take several seconds. The defaults are raised in `playwright.config.ts` to 10 s per assertion and 60 s per test, and the farm setup scenario is marked `test.slow()`.
+- After registration the application redirects to the login page with a delay; the scenario waits up to 15 s. A marketplace purchase result also arrives a few seconds after confirming; tests wait up to 15 s.
+- `POST /login` takes about one second. Fixtures log in once per client and the response time budget does not count logins, but every API test that needs a user pays this second once.
+- On a heavily loaded machine (other processes, many workers with video recording) browser start-up and shutdown can exceed the test timeout. CI uses 2 workers per runner, where the suite is stable.
+
+### Data
+
+- `createUser` relies on deleting users afterwards. If a run is killed, the users it created stay on the environment; they have unique emails and do not affect later runs.
+- Because of the application bug described below, a newly registered user can start with a balance left over from a deleted one. Tests compare balances before and after an operation instead of assuming a starting balance.
+- API tests on seeded accounts assume nobody else changes these accounts during the run.
+
+### CI
+
+- The `Tests` workflow is started manually and builds the application image in every job (about 20 s). Caching the image layers would shorten the run.
+- The HTML report is published as an artifact, not as a web page.
+
+## Known application behaviour
+
+Found while writing the tests. Bugs are covered by tests marked `test.fail()`, or the tests are written so that they still check the intended behaviour.
+
+| Area          | Behaviour                                                                                                                                                            | How the tests deal with it                                           |
+| ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| Notifications | the message is inserted with `innerHTML` without escaping, so HTML in an API error is rendered as markup (HTML injection)                                            | expected-to-fail test in `tests/mocked/alerts.spec.ts`               |
+| API client    | a body that is not valid JSON with status 200 is treated as a successful empty response: the commodities page shows "No holdings yet" instead of an error            | expected-to-fail test in `tests/mocked/commodities.spec.ts`          |
+| Users         | `DELETE /v1/users/profile` removes fields, animals and staff, but not the financial account; the next registered user gets the freed id and inherits the old balance | marketplace scenario compares balances before and after the purchase |
+| Alerts page   | when loading fails, the loading placeholders stay next to the error notification                                                                                     | asserted as the current behaviour                                    |
+| Farm API      | `POST /fields` and `POST /staff` accept an empty body and return 201                                                                                                 | noted only; not part of the scenarios                                |
+| Registration  | redirect to the login page happens a few seconds after the success message                                                                                           | the scenario waits for it (up to 15 s)                               |

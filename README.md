@@ -1,8 +1,22 @@
 # rorlnopol_tests
 
-End-to-end test automation framework for the [Rolnopol](https://github.com/jaktestowac/rolnopol) web application, built with [Playwright](https://playwright.dev/) and TypeScript.
+Test automation framework for the [Rolnopol](https://github.com/jaktestowac/rolnopol) web application, built with [Playwright](https://playwright.dev/) and TypeScript: end-to-end UI tests, REST API tests and frontend tests on mocked API responses.
 
-> **Status:** work in progress. Sections about the framework architecture and the test suites will be added as the framework is built.
+| Document                                                             | Content                                                                              |
+| -------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| README (this file)                                                   | running the application and the tests, environments, CI                              |
+| [Architecture](./docs/ARCHITECTURE.md)                               | technologies, project structure, layers, fixtures, test design, test data, reporting |
+| [Assumptions and limitations](./docs/ASSUMPTIONS-AND-LIMITATIONS.md) | what the framework assumes, where it stops, application bugs found by the tests      |
+
+## Quick start
+
+```bash
+docker compose up -d --build --wait   # start the application under test
+npm ci                                # install dependencies
+npx playwright install chromium       # install the browser
+npm test                              # run all tests
+npm run report                        # open the HTML report
+```
 
 ## Table of contents
 
@@ -14,12 +28,11 @@ End-to-end test automation framework for the [Rolnopol](https://github.com/jakte
   - [Without Docker (fallback)](#without-docker-fallback)
 - [Demo accounts](#demo-accounts)
 - [Project setup](#project-setup)
-- [Project structure](#project-structure)
-- [Test design](#test-design)
-  - [Test suites](#test-suites)
+- [Test suites](#test-suites)
 - [Running tests](#running-tests)
 - [Environments and configuration](#environments-and-configuration)
   - [One file per environment](#one-file-per-environment)
+  - [Rate limits and the synthetic token](#rate-limits-and-the-synthetic-token)
   - [Selecting an environment](#selecting-an-environment)
   - [Adding an environment (dev, qa, ...)](#adding-an-environment-dev-qa-)
   - [Test accounts](#test-accounts)
@@ -123,83 +136,19 @@ npm ci                          # install dependencies (also installs the Git pr
 npx playwright install chromium # install the browser used by UI tests
 ```
 
-## Project structure
+## Test suites
 
-```
-.
-├── .github/workflows/
-│   ├── lint.yml                # ESLint on every pull request
-│   └── tests.yml               # manually triggered test run (matrix + sharding)
-├── docker/Dockerfile           # image of the application under test (pinned revision)
-├── docker-compose.yml          # starts the application under test
-├── scripts/
-│   ├── sync-test-users.mts     # refreshes test accounts in src/config/envs/local.json
-│   └── test-summary.mts        # Markdown summary of a JSON test report (used in CI)
-├── src/
-│   ├── config/
-│   │   ├── envs/               # one JSON file per environment, selected with ENV
-│   │   │   └── local.json
-│   │   ├── env.schema.ts       # schema of an environment file
-│   │   └── index.ts            # loads, resolves and validates the selected environment
-│   ├── data/                   # test data (inputs and expected messages)
-│   ├── fixtures/               # Playwright fixtures: page objects, worker account
-│   └── pages/                  # Page Object Model
-│       ├── components/         # parts shared by many pages (header, notifications)
-│       ├── base.page.ts
-│       ├── login.page.ts
-│       └── profile.page.ts
-├── tests/
-│   ├── api/                    # Playwright project "api"
-│   ├── ui/                     # Playwright project "ui"
-│   └── mocked/                 # Playwright project "mocked"
-├── playwright.config.ts
-├── eslint.config.mjs
-├── tsconfig.json
-└── .env.example
-```
+| Project  | File                               | What it tests                                                                                                                                                   |
+| -------- | ---------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ui`     | `tests/ui/farm-setup.spec.ts`      | register → log in → add field → add cows, goats and sheep to the field → add two staff members and assign them → farm overview lists everything                 |
+| `ui`     | `tests/ui/marketplace.spec.ts`     | seller offers a field, buyer buys it, ownership and both balances change; purchase blocked with "Insufficient funds", balance unchanged, finance page available |
+| `api`    | `tests/api/user-data.spec.ts`      | profile for every role; data of the logged-in user only; balance equals the sum of transactions; empty account; each worker on its own account                  |
+| `api`    | `tests/api/marketplace.spec.ts`    | purchase without funds rejected, balance and history unchanged; users do not see their own offers, others do                                                    |
+| `api`    | `tests/api/authorization.spec.ts`  | protected endpoints without a token and with a forged token; user token rejected by the admin API; admin sees all accounts                                      |
+| `mocked` | `tests/mocked/alerts.spec.ts`      | alerts rendered from the API, filters, empty state, celebration banner behind a feature flag, 5 kinds of invalid responses, HTML in error messages (known bug)  |
+| `mocked` | `tests/mocked/commodities.spec.ts` | for `withData` and `empty` users: prices and portfolio; error, empty and malformed responses (one known bug)                                                    |
 
-## Test design
-
-Tests follow the **Page Object Model**. A test describes the user's intent; it never contains selectors or URLs:
-
-```ts
-test('user logs in and lands on own profile', async ({
-  page,
-  loginPage,
-  profilePage,
-  workerUser,
-}) => {
-  await loginPage.login(workerUser);
-
-  await expect(page).toHaveURL(profilePage.urlPattern);
-  await expect(profilePage.email).toHaveText(workerUser.email);
-});
-```
-
-| Layer         | Location                | Responsibility                                                                                       |
-| ------------- | ----------------------- | ---------------------------------------------------------------------------------------------------- |
-| Tests         | `tests/`                | scenarios and assertions                                                                             |
-| Fixtures      | `src/fixtures/`         | create page objects and give each worker its own account (`workerUser`)                              |
-| Page objects  | `src/pages/`            | one class per page, extending `BasePage` (`path`, `open()`, `urlPattern`); locators and actions only |
-| Components    | `src/pages/components/` | UI parts reused across pages, composed into page objects                                             |
-| Test data     | `src/data/`             | input data and expected messages, used for data-driven tests                                         |
-| Configuration | `src/config/`           | URLs and accounts of the selected environment                                                        |
-
-Rules:
-
-- Locators use `data-testid` attributes provided by the application (`getByTestId`).
-- Page objects expose locators and actions; assertions stay in tests (web-first `expect`).
-- Imports use path aliases: `@fixtures`, `@pages`, `@config`, `@data/*`.
-
-### Test suites
-
-| Project  | File                     | Scenarios                                                                                                                                                             |
-| -------- | ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `ui`     | `tests/ui/login.spec.ts` | successful login redirects to the user's profile; wrong password and unknown email are rejected; empty password shows a validation error; empty email blocks the form |
-| `api`    | `tests/api/env.spec.ts`  | smoke check of the environment: application health, every configured account can log in                                                                               |
-| `mocked` | –                        | no tests yet                                                                                                                                                          |
-
-Known application behaviour covered by the tests: the login form registers two validators for the email field under the same key, so the "Email is required" message never appears. An empty email is stopped only by the browser's native `required` validation, and the test asserts exactly that.
+The UI scenarios are the three listed in the application's documentation (`/docs.html#e2e-scenarios`). API tests fail when any call is slower than `apiResponseBudgetMs` (500 ms locally); the whole `api` project runs in a few seconds. Details: [Architecture](./docs/ARCHITECTURE.md).
 
 ## Running tests
 
@@ -218,7 +167,7 @@ Every project can be run on its own, and tests always run **in parallel** (`full
 Useful Playwright options can be passed after `--`:
 
 ```bash
-npm run test:api -- --grep @smoke    # only tests tagged @smoke
+npm run test:ui -- --grep @e2e       # only tests tagged @e2e
 npm run test:ui -- --headed          # watch the browser
 npm run test:ui -- --workers=1       # run sequentially
 ```
@@ -233,7 +182,8 @@ Every environment is a single JSON file in [`src/config/envs/`](./src/config/env
 {
   "baseUrl": "http://localhost:3000",
   "apiUrl": "http://localhost:3000/api",
-  "allowDataReset": true,
+  "apiResponseBudgetMs": 500,
+  "syntheticToken": "rolnopol-local-synthetic-token",
   "users": {
     "withData": { "email": "demo@example.com", "password": "demo123" },
     "empty": { "email": "emptyuser@rolnopol.demo.pl", "password": "demoPass123" },
@@ -243,15 +193,24 @@ Every environment is a single JSON file in [`src/config/envs/`](./src/config/env
 }
 ```
 
-| Key              | Meaning                                                                   |
-| ---------------- | ------------------------------------------------------------------------- |
-| `baseUrl`        | URL of the web UI                                                         |
-| `apiUrl`         | URL of the REST API                                                       |
-| `allowDataReset` | whether tests may reset the application database (`false` on shared envs) |
-| `users`          | test accounts by role (see [Test accounts](#test-accounts))               |
-| `admin`          | administrator account                                                     |
+| Key                   | Meaning                                                              |
+| --------------------- | -------------------------------------------------------------------- |
+| `baseUrl`             | URL of the web UI                                                    |
+| `apiUrl`              | URL of the REST API                                                  |
+| `apiResponseBudgetMs` | the longest accepted response time of an API call in API tests       |
+| `syntheticToken`      | optional; sent as `X-Synthetic-Token` with every request (see below) |
+| `users`               | test accounts by role (see [Test accounts](#test-accounts))          |
+| `admin`               | administrator account                                                |
 
 The file is validated when tests start. A missing key or a wrong value (e.g. an invalid URL or email) stops the run with a message that names the file and the field.
+
+### Rate limits and the synthetic token
+
+Rolnopol limits requests per IP address (100 per 30 s for most of the API). Parallel scenarios that create users and data exceed that limit and get `429 Too many requests`. The application lets verified test traffic skip the limiter: a request with the header `X-Synthetic-Token` equal to the server's `SYNTHETIC_TOKEN` is classed as `synthetic_verified`.
+
+- `docker-compose.yml` starts the application with `SYNTHETIC_TOKEN` (default `rolnopol-local-synthetic-token`, can be overridden with the variable of the same name) and mounts `docker/feature-flags.ini`, which pins the `syntheticMonitoringEnabled` flag on.
+- `local.json` holds the same token as `syntheticToken`; Playwright sends it with every request from the browser and from the API clients (`extraHTTPHeaders`).
+- On a shared environment, put the token in a secret and reference it with `"syntheticToken": "${SYNTHETIC_TOKEN}"`, or leave the key out to run without it.
 
 ### Selecting an environment
 
@@ -277,7 +236,7 @@ API_URL=http://localhost:3001/api npm test
 The setup is ready for further environments; adding one requires no code changes:
 
 1. Copy `src/config/envs/local.json` to `src/config/envs/<name>.json`, e.g. `qa.json`.
-2. Set its URLs and accounts, and `"allowDataReset": false` for a shared environment.
+2. Set its URLs, accounts and response time budget.
 3. Run with `ENV=qa npm test`.
 
 **Secrets are not committed.** Any value can be a `${VARIABLE}` placeholder, filled in from the environment when tests start:
@@ -286,7 +245,7 @@ The setup is ready for further environments; adding one requires no code changes
 {
   "baseUrl": "https://qa.rolnopol.example",
   "apiUrl": "https://qa.rolnopol.example/api",
-  "allowDataReset": false,
+  "apiResponseBudgetMs": 1000,
   "admin": { "username": "qa-admin", "password": "${QA_ADMIN_PASSWORD}" }
 }
 ```
@@ -295,14 +254,14 @@ Placeholder values are read from the shell, from CI secrets, or from `.env` / `.
 
 ### Test accounts
 
-Tests use the accounts that ship with Rolnopol's seed data; no accounts are created during tests. Every environment defines the same **roles**, so a test asks for a role, not for a specific email:
+Tests use the accounts that ship with Rolnopol's seed data; tests choose one with `test.use({ apiAs: role })` (API) or `test.use({ loggedInAs: role })` (browser), where the role is `withData`, `empty` or `worker`, and the report shows the account each test used. New accounts are created only where a scenario needs them: registration is the scenario itself, and the marketplace sale needs two users with a known state. They are deleted after the test, so the application's data does not grow with every run. Every environment defines the same **roles**, so a test asks for a role, not for a specific email:
 
 | Role             | Purpose                                     | Local account                    |
 | ---------------- | ------------------------------------------- | -------------------------------- |
 | `users.withData` | read-only scenarios on an account with data | `demo@example.com`               |
 | `users.empty`    | empty-state scenarios                       | `emptyuser@rolnopol.demo.pl`     |
 | `users.pool`     | scenarios that modify data                  | all other usable seeded accounts |
-| `admin`          | admin panel / admin API                     | `superadmin`                     |
+| `admin`          | admin API (`adminApi` fixture)              | `superadmin`                     |
 
 **Parallel execution:** each Playwright worker gets its own account from `users.pool`, and the number of workers is capped at the pool size. Tests that change data never touch the same account at the same time.
 
@@ -368,13 +327,12 @@ npx playwright test --project=ui --shard=1/3 --workers=2
 | `npm run format:check` | checks formatting                             |
 | `npm run typecheck`    | TypeScript compiler, no output                |
 
-A **pre-commit hook** (Husky + lint-staged) runs ESLint and Prettier on staged files and blocks the commit if any check fails.
+A **pre-commit hook** (Husky + lint-staged) runs ESLint and Prettier on staged files and blocks the commit if any check fails. The rules are described in [Architecture › Code quality rules](./docs/ARCHITECTURE.md#code-quality-rules).
 
 ## Troubleshooting
 
-| Problem                                    | Solution                                                                   |
-| ------------------------------------------ | -------------------------------------------------------------------------- |
-| `port is already allocated` on port 3000   | Another process uses the port. Stop it, or start with `APP_PORT=3001`.     |
-| Container is `unhealthy` or restarting     | Check `docker compose logs rolnopol`.                                      |
-| Old application version after a ref change | Rebuild the image: `docker compose up -d --build --wait`.                  |
-| `Error: No tests found` for `mocked`       | The project has no tests yet; add `--pass-with-no-tests` to run it anyway. |
+| Problem                                    | Solution                                                               |
+| ------------------------------------------ | ---------------------------------------------------------------------- |
+| `port is already allocated` on port 3000   | Another process uses the port. Stop it, or start with `APP_PORT=3001`. |
+| Container is `unhealthy` or restarting     | Check `docker compose logs rolnopol`.                                  |
+| Old application version after a ref change | Rebuild the image: `docker compose up -d --build --wait`.              |
