@@ -1,0 +1,140 @@
+name: Tests
+
+on:
+  workflow_dispatch:
+    inputs:
+      env:
+        description: Environment
+        type: choice
+        options:
+          - local
+        default: local
+      shards:
+        description: Runners per project (1-10)
+        type: number
+        default: 3
+      workers:
+        description: Workers per runner
+        type: number
+        default: 2
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  setup:
+    name: Prepare matrix
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      shards: ${{ steps.shards.outputs.list }}
+    steps:
+      - id: shards
+        env:
+          SHARDS: ${{ inputs.shards }}
+          WORKERS: ${{ inputs.workers }}
+        run: |
+          if ! [[ "$SHARDS" =~ ^[0-9]+$ ]] || (( SHARDS < 1 || SHARDS > 10 )); then
+            echo "::error::shards must be a number between 1 and 10, got '$SHARDS'"
+            exit 1
+          fi
+          if ! [[ "$WORKERS" =~ ^[0-9]+$ ]] || (( WORKERS < 1 )); then
+            echo "::error::workers must be a positive number, got '$WORKERS'"
+            exit 1
+          fi
+          echo "list=[$(seq -s, 1 "$SHARDS")]" >> "$GITHUB_OUTPUT"
+
+  test:
+    name: ${{ matrix.project }} ${{ matrix.shard }}/${{ inputs.shards }}
+    needs: setup
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [api, ui, mocked]
+        shard: ${{ fromJSON(needs.setup.outputs.shards) }}
+    env:
+      ENV: ${{ inputs.env }}
+      HUSKY: '0'
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - run: npm ci
+
+      - name: Start application under test
+        if: inputs.env == 'local'
+        run: docker compose up -d --build --wait
+
+      - name: Install browser
+        if: matrix.project != 'api'
+        run: npx playwright install --with-deps chromium
+
+      - name: Run tests
+        env:
+          PLAYWRIGHT_BLOB_OUTPUT_NAME: report-${{ matrix.project }}-${{ matrix.shard }}.zip
+        run: >
+          npx playwright test
+          --project=${{ matrix.project }}
+          --shard=${{ matrix.shard }}/${{ inputs.shards }}
+          --workers=${{ inputs.workers }}
+          --reporter=blob
+          --pass-with-no-tests
+
+      - name: Application logs
+        if: failure() && inputs.env == 'local'
+        run: docker compose logs rolnopol
+
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: blob-report-${{ matrix.project }}-${{ matrix.shard }}
+          path: blob-report
+          if-no-files-found: ignore
+          retention-days: 1
+
+  report:
+    name: Merge reports
+    needs: test
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      HUSKY: '0'
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - run: npm ci
+
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: blob-report-*
+          path: all-blob-reports
+          merge-multiple: true
+
+      - name: Merge reports
+        env:
+          PLAYWRIGHT_JUNIT_OUTPUT_NAME: junit-results.xml
+        run: npx playwright merge-reports --reporter=html,junit ./all-blob-reports
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: playwright-report
+          path: |
+            playwright-report
+            junit-results.xml
+          retention-days: 14

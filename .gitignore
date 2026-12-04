@@ -8,6 +8,8 @@ node_modules/
 playwright-report/
 test-results/
 blob-report/
+all-blob-reports/
+junit-results.xml
 playwright/.cache/
 playwright/.auth/
 
