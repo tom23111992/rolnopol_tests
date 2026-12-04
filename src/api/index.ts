@@ -1,5 +1,7 @@
 export {
   BaseClient,
+  masked,
+  parseJson,
   type ApiCall,
   type ApiCallListener,
   type ApiEnvelope,
