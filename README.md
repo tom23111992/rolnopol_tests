@@ -133,7 +133,8 @@ npx playwright install chromium # install the browser used by UI tests
 ├── docker/Dockerfile           # image of the application under test (pinned revision)
 ├── docker-compose.yml          # starts the application under test
 ├── scripts/
-│   └── sync-test-users.mts     # refreshes test accounts in src/config/envs/local.json
+│   ├── sync-test-users.mts     # refreshes test accounts in src/config/envs/local.json
+│   └── test-summary.mts        # Markdown summary of a JSON test report (used in CI)
 ├── src/
 │   ├── config/
 │   │   ├── envs/               # one JSON file per environment, selected with ENV
@@ -333,7 +334,23 @@ How it runs:
 
 1. **Prepare matrix** validates the inputs and builds the list of shards.
 2. **Test** runs a matrix of `project × shard`, so with the defaults 9 jobs (`api`, `ui`, `mocked` × 3) run at the same time. Each job starts its own copy of the application (`docker compose up`), runs `playwright test --project=<project> --shard=<n>/<shards> --workers=<workers>` and uploads a blob report. Every job has its own application instance, so jobs never share data.
-3. **Merge reports** combines all blob reports into one HTML report and one JUnit file, published as the `playwright-report` artifact (kept 14 days).
+3. **Merge reports** combines all blob reports into one HTML report and one JUnit file, published as the `playwright-report` artifact (kept 14 days), and writes the test summary.
+
+Where to see the results on GitHub:
+
+| Place                                  | What it shows                                                                                                                                                |
+| -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Run page → **Summary**                 | totals (passed / failed / flaky / skipped, wall time), a table per project, failed and flaky tests first, every test with its duration, retries and location |
+| Log of a test job → step **Run tests** | each test of that shard with ✓ / ✘ and its duration (`list` reporter)                                                                                        |
+| Run page → **Annotations**             | failed tests with the error message and file/line (`github` reporter)                                                                                        |
+| Artifact `playwright-report`           | full HTML report (open `index.html`), JUnit XML                                                                                                              |
+
+The summary can be produced locally from any JSON report:
+
+```bash
+PLAYWRIGHT_JSON_OUTPUT_NAME=results.json npx playwright test --reporter=json
+npm run report:summary -- results.json
+```
 
 The same run locally, for one shard:
 
