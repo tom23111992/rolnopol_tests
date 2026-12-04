@@ -16,6 +16,7 @@ npm ci                                # install dependencies
 npx playwright install chromium       # install the browser
 npm test                              # run all tests
 npm run report                        # open the HTML report
+npm run report:allure                 # build the Allure report: allure-report/index.html
 ```
 
 ## Table of contents
@@ -154,13 +155,14 @@ The UI scenarios are the three listed in the application's documentation (`/docs
 
 Start the application first (see [above](#with-docker-recommended)), then:
 
-| Command               | What it runs                                                    |
-| --------------------- | --------------------------------------------------------------- |
-| `npm test`            | all projects                                                    |
-| `npm run test:api`    | project `api`: REST API tests                                   |
-| `npm run test:ui`     | project `ui`: end-to-end UI tests (Chromium)                    |
-| `npm run test:mocked` | project `mocked`: UI tests with mocked API responses (Chromium) |
-| `npm run report`      | opens the HTML report of the last run                           |
+| Command                 | What it runs                                                                                                   |
+| ----------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `npm test`              | all projects                                                                                                   |
+| `npm run test:api`      | project `api`: REST API tests                                                                                  |
+| `npm run test:ui`       | project `ui`: end-to-end UI tests (Chromium)                                                                   |
+| `npm run test:mocked`   | project `mocked`: UI tests with mocked API responses (Chromium)                                                |
+| `npm run report`        | opens the HTML report of the last run                                                                          |
+| `npm run report:allure` | builds the Allure report of the last run as one file, `allure-report/index.html`, which opens without a server |
 
 Every project can be run on its own, and tests always run **in parallel** (`fullyParallel`), both across and within files. The number of workers equals the number of CPU cores, capped at the size of the account pool (see [Test accounts](#test-accounts)).
 
@@ -283,17 +285,17 @@ Runs ESLint on every pull request.
 
 Started manually: **Actions → Tests → Run workflow** (available once the workflow is on the default branch).
 
-| Input     | Default | Meaning                                                |
-| --------- | ------- | ------------------------------------------------------ |
-| `env`     | `local` | environment (`ENV`); for now only `local` is available |
-| `shards`  | `3`     | runners per Playwright project (1–10)                  |
-| `workers` | `2`     | Playwright workers on each runner                      |
+| Input     | Default | Meaning                                                      |
+| --------- | ------- | ------------------------------------------------------------ |
+| `env`     | `local` | environment (`ENV`); for now only `local` is available       |
+| `shards`  | `3`     | runners per Playwright project with more than 5 tests (1–10) |
+| `workers` | `2`     | Playwright workers on each runner                            |
 
 How it runs:
 
-1. **Prepare matrix** validates the inputs and builds the list of shards.
-2. **Test** runs a matrix of `project × shard`, so with the defaults 9 jobs (`api`, `ui`, `mocked` × 3) run at the same time. Each job starts its own copy of the application (`docker compose up`), runs `playwright test --project=<project> --shard=<n>/<shards> --workers=<workers>` and uploads a blob report. Every job has its own application instance, so jobs never share data.
-3. **Merge reports** combines all blob reports into one HTML report and one JUnit file, published as the `playwright-report` artifact (kept 14 days), and writes the test summary.
+1. **Prepare matrix** validates the inputs, counts the tests of each project (`playwright test --list`) and builds the list of shards. A project with at most 5 tests (`MAX_TESTS_WITHOUT_SHARDING`) runs on one runner; a bigger one is split into `shards` runners, but never more runners than it has tests. The split is written to the run summary.
+2. **Test** runs a matrix of `project × shard`, e.g. with the defaults and the current tests 7 jobs (`api` × 3, `ui` × 1, `mocked` × 3) run at the same time. Each job starts its own copy of the application (`docker compose up`), runs `playwright test --project=<project> --shard=<n>/<total> --workers=<workers>` and uploads a blob report. Every job has its own application instance, so jobs never share data.
+3. **Merge reports** combines all blob reports (`playwright.merge.config.ts`) into one HTML report and one JUnit file, published as the `playwright-report` artifact, builds the Allure report, published as the `allure-report` artifact (both kept 14 days), and writes the test summary.
 
 Where to see the results on GitHub:
 
@@ -303,6 +305,7 @@ Where to see the results on GitHub:
 | Log of a test job → step **Run tests** | each test of that shard with ✓ / ✘ and its duration (`list` reporter)                                                                                        |
 | Run page → **Annotations**             | failed tests with the error message and file/line (`github` reporter)                                                                                        |
 | Artifact `playwright-report`           | full HTML report (open `index.html`), JUnit XML                                                                                                              |
+| Artifact `allure-report`               | Allure report in one file (open `index.html`): tests grouped by project, steps with screenshots, requests and responses inside them                          |
 
 The summary can be produced locally from any JSON report:
 

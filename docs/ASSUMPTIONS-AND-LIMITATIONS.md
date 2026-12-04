@@ -38,7 +38,7 @@ What the framework takes for granted, where it stops, and what was found in the 
 - The application is slow under parallel load: pages and form submissions take several seconds. The defaults are raised in `playwright.config.ts` to 10 s per assertion and 60 s per test, and the farm setup scenario is marked `test.slow()`.
 - After registration the application redirects to the login page with a delay; the scenario waits up to 15 s. A marketplace purchase result also arrives a few seconds after confirming; tests wait up to 15 s.
 - `POST /login` takes about one second. Fixtures log in once per client and the response time budget does not count logins, but every API test that needs a user pays this second once.
-- On a heavily loaded machine (other processes, many workers with video recording) browser start-up and shutdown can exceed the test timeout. CI uses 2 workers per runner, where the suite is stable.
+- On a heavily loaded machine (other processes, many workers recording traces) browser start-up and shutdown can exceed the test timeout. CI uses 2 workers per runner, where the suite is stable.
 
 ### Data
 
