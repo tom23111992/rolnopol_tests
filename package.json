@@ -19,7 +19,8 @@
     "test:ui": "playwright test --project=ui",
     "report": "playwright show-report",
     "users:sync": "node --experimental-strip-types --no-warnings=ExperimentalWarning scripts/sync-test-users.mts",
-    "test:mocked": "playwright test --project=mocked"
+    "test:mocked": "playwright test --project=mocked",
+    "report:summary": "node --experimental-strip-types --no-warnings=ExperimentalWarning scripts/test-summary.mts"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
