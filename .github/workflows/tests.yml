@@ -87,7 +87,7 @@ jobs:
           --project=${{ matrix.project }}
           --shard=${{ matrix.shard }}/${{ inputs.shards }}
           --workers=${{ inputs.workers }}
-          --reporter=blob
+          --reporter=list,github,blob
           --pass-with-no-tests
 
       - name: Application logs
@@ -129,7 +129,11 @@ jobs:
       - name: Merge reports
         env:
           PLAYWRIGHT_JUNIT_OUTPUT_NAME: junit-results.xml
-        run: npx playwright merge-reports --reporter=html,junit ./all-blob-reports
+          PLAYWRIGHT_JSON_OUTPUT_NAME: results.json
+        run: npx playwright merge-reports --reporter=html,junit,json ./all-blob-reports
+
+      - name: Test summary
+        run: npm run report:summary -- results.json
 
       - uses: actions/upload-artifact@v7
         with:

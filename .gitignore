@@ -10,6 +10,7 @@ test-results/
 blob-report/
 all-blob-reports/
 junit-results.xml
+results.json
 playwright/.cache/
 playwright/.auth/
 
