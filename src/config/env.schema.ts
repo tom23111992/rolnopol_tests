@@ -13,7 +13,8 @@ export const adminCredentialsSchema = z.object({
 export const envSchema = z.object({
   baseUrl: z.url(),
   apiUrl: z.url(),
-  allowDataReset: z.boolean(),
+  apiResponseBudgetMs: z.number().int().positive(),
+  syntheticToken: z.string().min(1).optional(),
   users: z.object({
     withData: userCredentialsSchema,
     empty: userCredentialsSchema,

@@ -1,23 +1,11 @@
-import { poolUserFor, type UserCredentials } from '@config';
-import { LoginPage, ProfilePage } from '@pages';
-import { test as base } from '@playwright/test';
+import { mergeTests } from '@playwright/test';
+import { apiSessionTest } from './api-session.fixture';
+import { browserTest } from './browser.fixture';
+import { mocksTest } from './mocks.fixture';
+import { pagesTest } from './pages.fixture';
 
-interface Fixtures {
-  loginPage: LoginPage;
-  profilePage: ProfilePage;
-  workerUser: UserCredentials;
-}
-
-export const test = base.extend<Fixtures>({
-  loginPage: async ({ page }, use) => {
-    await use(new LoginPage(page));
-  },
-  profilePage: async ({ page }, use) => {
-    await use(new ProfilePage(page));
-  },
-  workerUser: async ({}, use, testInfo) => {
-    await use(poolUserFor(testInfo.parallelIndex));
-  },
-});
+export const test = mergeTests(pagesTest, browserTest, mocksTest, apiSessionTest);
 
 export { expect } from '@playwright/test';
+export type { PageObjects } from './pages.fixture';
+export type { SetupApi, UserSetup } from './users.fixture';

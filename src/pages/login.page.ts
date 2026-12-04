@@ -3,8 +3,6 @@ import type { UserCredentials } from '@config';
 import { BasePage } from './base.page';
 import { NotificationComponent } from './components/notification.component';
 
-export type LoginField = 'email' | 'password';
-
 export class LoginPage extends BasePage {
   readonly path = '/login.html';
   readonly form: Locator;
@@ -22,26 +20,14 @@ export class LoginPage extends BasePage {
     this.notifications = new NotificationComponent(page);
   }
 
-  fieldError(field: LoginField): Locator {
-    return this.form
-      .locator('.form-group')
-      .filter({ has: this.inputOf(field) })
-      .getByRole('alert');
-  }
-
-  async isMissingValue(field: LoginField): Promise<boolean> {
-    return this.inputOf(field).evaluate(
-      (input) => (input as HTMLInputElement).validity.valueMissing,
-    );
-  }
-
-  async login(credentials: Partial<UserCredentials>): Promise<void> {
-    await this.emailInput.fill(credentials.email ?? '');
-    await this.passwordInput.fill(credentials.password ?? '');
+  async login(credentials: UserCredentials): Promise<void> {
+    await this.emailInput.fill(credentials.email);
+    await this.passwordInput.fill(credentials.password);
     await this.submitButton.click();
   }
 
-  private inputOf(field: LoginField): Locator {
-    return field === 'email' ? this.emailInput : this.passwordInput;
+  async loginAs(credentials: UserCredentials): Promise<void> {
+    await this.login(credentials);
+    await this.page.waitForURL((url) => url.pathname !== this.path);
   }
 }

@@ -1,7 +1,8 @@
 {
   "baseUrl": "http://localhost:3000",
   "apiUrl": "http://localhost:3000/api",
-  "allowDataReset": true,
+  "apiResponseBudgetMs": 500,
+  "syntheticToken": "rolnopol-local-synthetic-token",
   "users": {
     "withData": {
       "email": "demo@example.com",

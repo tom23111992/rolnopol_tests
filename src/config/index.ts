@@ -63,6 +63,8 @@ const resolveConfig = (): EnvConfig => {
 
 export const config: Readonly<EnvConfig> = Object.freeze(resolveConfig());
 
+export type UserRole = 'withData' | 'empty' | 'worker';
+
 export const poolUserFor = (parallelIndex: number): UserCredentials => {
   const user = config.users.pool[parallelIndex % config.users.pool.length];
   if (user === undefined) {
