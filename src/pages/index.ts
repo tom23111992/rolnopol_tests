@@ -1,5 +1,12 @@
+export { AlertsPage } from './alerts.page';
+export { AssignmentsPage } from './assignments.page';
 export { BasePage } from './base.page';
-export { HeaderComponent } from './components/header.component';
+export { CommoditiesPage } from './commodities.page';
+export { ConfirmationModalComponent } from './components/confirmation-modal.component';
 export { NotificationComponent } from './components/notification.component';
-export { LoginPage, type LoginField } from './login.page';
+export { FarmPage } from './farm.page';
+export { FinancialPage } from './financial.page';
+export { LoginPage } from './login.page';
+export { MarketplacePage, type NewOffer } from './marketplace.page';
 export { ProfilePage } from './profile.page';
+export { RegisterPage } from './register.page';
