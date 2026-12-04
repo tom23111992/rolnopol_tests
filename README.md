@@ -15,12 +15,17 @@ End-to-end test automation framework for the [Rolnopol](https://github.com/jakte
 - [Demo accounts](#demo-accounts)
 - [Project setup](#project-setup)
 - [Project structure](#project-structure)
+- [Test design](#test-design)
+  - [Test suites](#test-suites)
 - [Running tests](#running-tests)
 - [Environments and configuration](#environments-and-configuration)
   - [One file per environment](#one-file-per-environment)
   - [Selecting an environment](#selecting-an-environment)
   - [Adding an environment (dev, qa, ...)](#adding-an-environment-dev-qa-)
   - [Test accounts](#test-accounts)
+- [Continuous integration](#continuous-integration)
+  - [Lint (`lint.yml`)](#lint-lintyml)
+  - [Tests (`tests.yml`)](#tests-testsyml)
 - [Code quality](#code-quality)
 - [Troubleshooting](#troubleshooting)
 
@@ -122,16 +127,26 @@ npx playwright install chromium # install the browser used by UI tests
 
 ```
 .
+├── .github/workflows/
+│   ├── lint.yml                # ESLint on every pull request
+│   └── tests.yml               # manually triggered test run (matrix + sharding)
 ├── docker/Dockerfile           # image of the application under test (pinned revision)
 ├── docker-compose.yml          # starts the application under test
 ├── scripts/
 │   └── sync-test-users.mts     # refreshes test accounts in src/config/envs/local.json
 ├── src/
-│   └── config/
-│       ├── envs/               # one JSON file per environment, selected with ENV
-│       │   └── local.json
-│       ├── env.schema.ts       # schema of an environment file
-│       └── index.ts            # loads, resolves and validates the selected environment
+│   ├── config/
+│   │   ├── envs/               # one JSON file per environment, selected with ENV
+│   │   │   └── local.json
+│   │   ├── env.schema.ts       # schema of an environment file
+│   │   └── index.ts            # loads, resolves and validates the selected environment
+│   ├── data/                   # test data (inputs and expected messages)
+│   ├── fixtures/               # Playwright fixtures: page objects, worker account
+│   └── pages/                  # Page Object Model
+│       ├── components/         # parts shared by many pages (header, notifications)
+│       ├── base.page.ts
+│       ├── login.page.ts
+│       └── profile.page.ts
 ├── tests/
 │   ├── api/                    # Playwright project "api"
 │   ├── ui/                     # Playwright project "ui"
@@ -141,6 +156,49 @@ npx playwright install chromium # install the browser used by UI tests
 ├── tsconfig.json
 └── .env.example
 ```
+
+## Test design
+
+Tests follow the **Page Object Model**. A test describes the user's intent; it never contains selectors or URLs:
+
+```ts
+test('user logs in and lands on own profile', async ({
+  page,
+  loginPage,
+  profilePage,
+  workerUser,
+}) => {
+  await loginPage.login(workerUser);
+
+  await expect(page).toHaveURL(profilePage.urlPattern);
+  await expect(profilePage.email).toHaveText(workerUser.email);
+});
+```
+
+| Layer         | Location                | Responsibility                                                                                       |
+| ------------- | ----------------------- | ---------------------------------------------------------------------------------------------------- |
+| Tests         | `tests/`                | scenarios and assertions                                                                             |
+| Fixtures      | `src/fixtures/`         | create page objects and give each worker its own account (`workerUser`)                              |
+| Page objects  | `src/pages/`            | one class per page, extending `BasePage` (`path`, `open()`, `urlPattern`); locators and actions only |
+| Components    | `src/pages/components/` | UI parts reused across pages, composed into page objects                                             |
+| Test data     | `src/data/`             | input data and expected messages, used for data-driven tests                                         |
+| Configuration | `src/config/`           | URLs and accounts of the selected environment                                                        |
+
+Rules:
+
+- Locators use `data-testid` attributes provided by the application (`getByTestId`).
+- Page objects expose locators and actions; assertions stay in tests (web-first `expect`).
+- Imports use path aliases: `@fixtures`, `@pages`, `@config`, `@data/*`.
+
+### Test suites
+
+| Project  | File                     | Scenarios                                                                                                                                                             |
+| -------- | ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ui`     | `tests/ui/login.spec.ts` | successful login redirects to the user's profile; wrong password and unknown email are rejected; empty password shows a validation error; empty email blocks the form |
+| `api`    | `tests/api/env.spec.ts`  | smoke check of the environment: application health, every configured account can log in                                                                               |
+| `mocked` | –                        | no tests yet                                                                                                                                                          |
+
+Known application behaviour covered by the tests: the login form registers two validators for the email field under the same key, so the "Email is required" message never appears. An empty email is stopped only by the browser's native `required` validation, and the test asserts exactly that.
 
 ## Running tests
 
@@ -255,6 +313,34 @@ npm run users:sync
 
 These are public demo accounts of Rolnopol, so `local.json` is committed.
 
+## Continuous integration
+
+### Lint (`lint.yml`)
+
+Runs ESLint on every pull request.
+
+### Tests (`tests.yml`)
+
+Started manually: **Actions → Tests → Run workflow** (available once the workflow is on the default branch).
+
+| Input     | Default | Meaning                                                |
+| --------- | ------- | ------------------------------------------------------ |
+| `env`     | `local` | environment (`ENV`); for now only `local` is available |
+| `shards`  | `3`     | runners per Playwright project (1–10)                  |
+| `workers` | `2`     | Playwright workers on each runner                      |
+
+How it runs:
+
+1. **Prepare matrix** validates the inputs and builds the list of shards.
+2. **Test** runs a matrix of `project × shard`, so with the defaults 9 jobs (`api`, `ui`, `mocked` × 3) run at the same time. Each job starts its own copy of the application (`docker compose up`), runs `playwright test --project=<project> --shard=<n>/<shards> --workers=<workers>` and uploads a blob report. Every job has its own application instance, so jobs never share data.
+3. **Merge reports** combines all blob reports into one HTML report and one JUnit file, published as the `playwright-report` artifact (kept 14 days).
+
+The same run locally, for one shard:
+
+```bash
+npx playwright test --project=ui --shard=1/3 --workers=2
+```
+
 ## Code quality
 
 | Command                | What it does                                  |
@@ -269,9 +355,9 @@ A **pre-commit hook** (Husky + lint-staged) runs ESLint and Prettier on staged f
 
 ## Troubleshooting
 
-| Problem                                      | Solution                                                               |
-| -------------------------------------------- | ---------------------------------------------------------------------- |
-| `port is already allocated` on port 3000     | Another process uses the port. Stop it, or start with `APP_PORT=3001`. |
-| Container is `unhealthy` or restarting       | Check `docker compose logs rolnopol`.                                  |
-| Old application version after a ref change   | Rebuild the image: `docker compose up -d --build --wait`.              |
-| `Error: No tests found` for `ui` or `mocked` | These projects have no tests yet.                                      |
+| Problem                                    | Solution                                                                   |
+| ------------------------------------------ | -------------------------------------------------------------------------- |
+| `port is already allocated` on port 3000   | Another process uses the port. Stop it, or start with `APP_PORT=3001`.     |
+| Container is `unhealthy` or restarting     | Check `docker compose logs rolnopol`.                                      |
+| Old application version after a ref change | Rebuild the image: `docker compose up -d --build --wait`.                  |
+| `Error: No tests found` for `mocked`       | The project has no tests yet; add `--pass-with-no-tests` to run it anyway. |
