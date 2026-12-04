@@ -1,3 +1,4 @@
+import type { NewField, NewUser } from '@api';
 import { config } from '@config';
 import { buildField } from '@data/factories/farm.factory';
 import {
@@ -9,61 +10,78 @@ import {
 import { expect, test } from '@fixtures';
 
 test.describe('Marketplace', { tag: '@e2e' }, () => {
-  test('user sells a field to another user', async ({ createUser, openSession, uiStep }) => {
-    const field = buildField(7);
+  test.describe('between users', () => {
     const price = 250;
     const buyerFunds = 1000;
-    const seller = await createUser({ role: 'seller', fields: [field] });
-    const buyer = await createUser({ role: 'buyer', balance: buyerFunds });
-    const sellerApp = await openSession('seller');
-    const buyerApp = await openSession('buyer');
-    let sellerBalanceBefore = 0;
-    let buyerBalanceBefore = 0;
+    let field: NewField;
+    let seller: NewUser;
+    let buyer: NewUser;
 
-    await uiStep('seller offers an unassigned field for sale', async () => {
-      await sellerApp.loginPage.open();
-      await sellerApp.loginPage.loginAs(seller);
-      await sellerApp.farmPage.open();
-      await expect(sellerApp.farmPage.fieldCard(field.name)).toBeVisible();
-      await sellerApp.marketplacePage.open();
-      sellerBalanceBefore = await sellerApp.marketplacePage.readBalance();
-      await sellerApp.marketplacePage.createOffer({
-        itemType: 'field',
-        itemName: field.name,
-        price,
+    test.beforeEach(async ({ createUser }) => {
+      field = buildField(7);
+      seller = await createUser({ role: 'seller', fields: [field] });
+      buyer = await createUser({ role: 'buyer', balance: buyerFunds });
+    });
+
+    test('user sells a field to another user', async ({ openSession, uiStep }) => {
+      const sellerApp = await openSession('seller');
+      const buyerApp = await openSession('buyer');
+      let sellerBalanceBefore = 0;
+      let buyerBalanceBefore = 0;
+
+      await uiStep(
+        'seller offers an unassigned field for sale',
+        async () => {
+          await sellerApp.loginPage.open();
+          await sellerApp.loginPage.loginAs(seller);
+          await sellerApp.farmPage.open();
+          await expect(sellerApp.farmPage.fieldCard(field.name)).toBeVisible();
+          await sellerApp.marketplacePage.open();
+          sellerBalanceBefore = await sellerApp.marketplacePage.readBalance();
+          await sellerApp.marketplacePage.createOffer({
+            itemType: 'field',
+            itemName: field.name,
+            price,
+          });
+          await expect(
+            sellerApp.marketplacePage.notifications.successWith(OFFER_CREATED_MESSAGE),
+          ).toBeVisible();
+        },
+        { apiCalls: ['POST /v1/marketplace/offers'] },
+      );
+
+      await uiStep(
+        'buyer finds the offer and buys the field',
+        async () => {
+          await buyerApp.loginPage.open();
+          await buyerApp.loginPage.loginAs(buyer);
+          await buyerApp.marketplacePage.open();
+          buyerBalanceBefore = await buyerApp.marketplacePage.readBalance();
+          expect(buyerBalanceBefore).toBeGreaterThanOrEqual(buyerFunds);
+          await buyerApp.marketplacePage.filterOffers(field.name);
+          const offer = buyerApp.marketplacePage.offerCard(field.name);
+          await expect(offer).toContainText(`${String(price)} ROL`);
+          await buyerApp.marketplacePage.buy(offer);
+          await expect(
+            buyerApp.marketplacePage.notifications.successWith(PURCHASE_SUCCESS_MESSAGE),
+          ).toBeVisible({ timeout: PURCHASE_TIMEOUT });
+          await expect
+            .poll(() => buyerApp.marketplacePage.readBalance())
+            .toBe(buyerBalanceBefore - price);
+        },
+        { apiCalls: ['POST /v1/marketplace/buy'] },
+      );
+
+      await uiStep('field ownership and balances are updated', async () => {
+        await buyerApp.farmPage.open();
+        await expect(buyerApp.farmPage.fieldCard(field.name)).toBeVisible();
+        await sellerApp.farmPage.open();
+        await expect(sellerApp.farmPage.fieldCard(field.name)).toBeHidden();
+        await sellerApp.marketplacePage.open();
+        await expect
+          .poll(() => sellerApp.marketplacePage.readBalance())
+          .toBe(sellerBalanceBefore + price);
       });
-      await expect(
-        sellerApp.marketplacePage.notifications.successWith(OFFER_CREATED_MESSAGE),
-      ).toBeVisible();
-    });
-
-    await uiStep('buyer finds the offer and buys the field', async () => {
-      await buyerApp.loginPage.open();
-      await buyerApp.loginPage.loginAs(buyer);
-      await buyerApp.marketplacePage.open();
-      buyerBalanceBefore = await buyerApp.marketplacePage.readBalance();
-      expect(buyerBalanceBefore).toBeGreaterThanOrEqual(buyerFunds);
-      await buyerApp.marketplacePage.filterOffers(field.name);
-      const offer = buyerApp.marketplacePage.offerCard(field.name);
-      await expect(offer).toContainText(`${String(price)} ROL`);
-      await buyerApp.marketplacePage.buy(offer);
-      await expect(
-        buyerApp.marketplacePage.notifications.successWith(PURCHASE_SUCCESS_MESSAGE),
-      ).toBeVisible({ timeout: PURCHASE_TIMEOUT });
-      await expect
-        .poll(() => buyerApp.marketplacePage.readBalance())
-        .toBe(buyerBalanceBefore - price);
-    });
-
-    await uiStep('field ownership and balances are updated', async () => {
-      await buyerApp.farmPage.open();
-      await expect(buyerApp.farmPage.fieldCard(field.name)).toBeVisible();
-      await sellerApp.farmPage.open();
-      await expect(sellerApp.farmPage.fieldCard(field.name)).toBeHidden();
-      await sellerApp.marketplacePage.open();
-      await expect
-        .poll(() => sellerApp.marketplacePage.readBalance())
-        .toBe(sellerBalanceBefore + price);
     });
   });
 
@@ -84,13 +102,17 @@ test.describe('Marketplace', { tag: '@e2e' }, () => {
       expect(await marketplacePage.readPrice(offer)).toBeGreaterThan(balance);
     });
 
-    await uiStep('purchase is blocked with an error', async () => {
-      await marketplacePage.buy(offer);
-      await expect(marketplacePage.notifications.errorWith(INSUFFICIENT_FUNDS_MESSAGE)).toBeVisible(
-        { timeout: PURCHASE_TIMEOUT },
-      );
-      await expect.poll(() => marketplacePage.readBalance()).toBe(balance);
-    });
+    await uiStep(
+      'purchase is blocked with an error',
+      async () => {
+        await marketplacePage.buy(offer);
+        await expect(
+          marketplacePage.notifications.errorWith(INSUFFICIENT_FUNDS_MESSAGE),
+        ).toBeVisible({ timeout: PURCHASE_TIMEOUT });
+        await expect.poll(() => marketplacePage.readBalance()).toBe(balance);
+      },
+      { apiCalls: ['POST /v1/marketplace/buy'] },
+    );
 
     await uiStep('balance and transaction history are available', async () => {
       await financialPage.open();
