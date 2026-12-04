@@ -29,14 +29,17 @@ jobs:
   setup:
     name: Prepare matrix
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     outputs:
-      shards: ${{ steps.shards.outputs.list }}
+      matrix: ${{ steps.matrix.outputs.include }}
+    env:
+      ENV: ${{ inputs.env }}
+      HUSKY: '0'
+      SHARDS: ${{ inputs.shards }}
+      WORKERS: ${{ inputs.workers }}
+      MAX_TESTS_WITHOUT_SHARDING: '5'
     steps:
-      - id: shards
-        env:
-          SHARDS: ${{ inputs.shards }}
-          WORKERS: ${{ inputs.workers }}
+      - name: Validate inputs
         run: |
           if ! [[ "$SHARDS" =~ ^[0-9]+$ ]] || (( SHARDS < 1 || SHARDS > 10 )); then
             echo "::error::shards must be a number between 1 and 10, got '$SHARDS'"
@@ -46,18 +49,46 @@ jobs:
             echo "::error::workers must be a positive number, got '$WORKERS'"
             exit 1
           fi
-          echo "list=[$(seq -s, 1 "$SHARDS")]" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - run: npm ci
+
+      - id: matrix
+        name: Split projects into shards
+        run: |
+          include='[]'
+          for project in api ui mocked; do
+            tests=$(npx playwright test --list --project="$project" 2>/dev/null \
+              | sed -n 's/^Total: \([0-9]*\) tests\{0,1\} in .*/\1/p' || true)
+            tests=${tests:-0}
+            if (( tests > MAX_TESTS_WITHOUT_SHARDING )); then
+              total=$(( tests < SHARDS ? tests : SHARDS ))
+            else
+              total=1
+            fi
+            echo "$project: $tests tests, $total shard(s)" | tee -a "$GITHUB_STEP_SUMMARY"
+            for shard in $(seq 1 "$total"); do
+              include=$(jq -c --arg project "$project" --argjson shard "$shard" --argjson total "$total" \
+                '. + [{project: $project, shard: $shard, total: $total}]' <<< "$include")
+            done
+          done
+          echo "include=$include" >> "$GITHUB_OUTPUT"
 
   test:
-    name: ${{ matrix.project }} ${{ matrix.shard }}/${{ inputs.shards }}
+    name: ${{ matrix.project }} ${{ matrix.shard }}/${{ matrix.total }}
     needs: setup
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
-        project: [api, ui, mocked]
-        shard: ${{ fromJSON(needs.setup.outputs.shards) }}
+        include: ${{ fromJSON(needs.setup.outputs.matrix) }}
     env:
       ENV: ${{ inputs.env }}
       HUSKY: '0'
@@ -85,7 +116,7 @@ jobs:
         run: >
           npx playwright test
           --project=${{ matrix.project }}
-          --shard=${{ matrix.shard }}/${{ inputs.shards }}
+          --shard=${{ matrix.shard }}/${{ matrix.total }}
           --workers=${{ inputs.workers }}
           --reporter=list,github,blob
           --pass-with-no-tests
@@ -127,10 +158,10 @@ jobs:
           merge-multiple: true
 
       - name: Merge reports
-        env:
-          PLAYWRIGHT_JUNIT_OUTPUT_NAME: junit-results.xml
-          PLAYWRIGHT_JSON_OUTPUT_NAME: results.json
-        run: npx playwright merge-reports --reporter=html,junit,json ./all-blob-reports
+        run: npx playwright merge-reports --config=playwright.merge.config.ts ./all-blob-reports
+
+      - name: Allure report
+        run: npx allure generate allure-results
 
       - name: Test summary
         run: npm run report:summary -- results.json
@@ -141,4 +172,10 @@ jobs:
           path: |
             playwright-report
             junit-results.xml
+          retention-days: 14
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: allure-report
+          path: allure-report/index.html
           retention-days: 14
