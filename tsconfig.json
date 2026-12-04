@@ -17,7 +17,10 @@
     "noEmit": true,
     "paths": {
       "@config": ["./src/config/index.ts"],
-      "@config/*": ["./src/config/*"]
+      "@config/*": ["./src/config/*"],
+      "@pages": ["./src/pages/index.ts"],
+      "@fixtures": ["./src/fixtures/index.ts"],
+      "@data/*": ["./src/data/*"]
     }
   },
   "include": [

@@ -48,5 +48,11 @@ export default defineConfig(
       'playwright/prefer-web-first-assertions': 'error',
     },
   },
+  {
+    files: ['src/fixtures/**/*.ts'],
+    rules: {
+      'no-empty-pattern': 'off',
+    },
+  },
   prettier,
 );

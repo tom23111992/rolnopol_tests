@@ -1,15 +1,11 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import dotenv from 'dotenv';
-import {
-  environmentSchema,
-  type EnvironmentConfig,
-  type UserCredentials,
-} from './environment.schema';
+import { envSchema, type EnvConfig, type UserCredentials } from './env.schema';
 
 const PROJECT_ROOT = path.resolve(__dirname, '../..');
-const ENVIRONMENTS_DIR = path.join(PROJECT_ROOT, 'environments');
-const DEFAULT_ENVIRONMENT = 'local';
+const ENVS_DIR = path.join(__dirname, 'envs');
+const DEFAULT_ENV = 'local';
 const PLACEHOLDER = /\$\{([A-Z0-9_]+)\}/g;
 
 const readEnv = (name: string): string | undefined => {
@@ -17,8 +13,8 @@ const readEnv = (name: string): string | undefined => {
   return value === undefined || value === '' ? undefined : value;
 };
 
-const availableEnvironments = (): string[] =>
-  readdirSync(ENVIRONMENTS_DIR)
+const availableEnvs = (): string[] =>
+  readdirSync(ENVS_DIR)
     .filter((file) => file.endsWith('.json'))
     .map((file) => path.basename(file, '.json'));
 
@@ -31,12 +27,10 @@ const resolvePlaceholders = (raw: string, file: string): string =>
     return JSON.stringify(value).slice(1, -1);
   });
 
-const loadEnvironmentFile = (name: string): unknown => {
-  const file = path.join(ENVIRONMENTS_DIR, `${name}.json`);
+const loadEnvFile = (name: string): unknown => {
+  const file = path.join(ENVS_DIR, `${name}.json`);
   if (!existsSync(file)) {
-    throw new Error(
-      `Unknown ENV "${name}". Available environments: ${availableEnvironments().join(', ')}.`,
-    );
+    throw new Error(`Unknown ENV "${name}". Available envs: ${availableEnvs().join(', ')}.`);
   }
   return JSON.parse(
     resolvePlaceholders(readFileSync(file, 'utf8'), path.relative(PROJECT_ROOT, file)),
@@ -53,19 +47,21 @@ const withOverrides = (raw: unknown): unknown => {
   };
 };
 
-const resolveConfig = (): EnvironmentConfig => {
+const resolveConfig = (): EnvConfig => {
   dotenv.config({ path: path.join(PROJECT_ROOT, '.env'), quiet: true });
-  const name = readEnv('ENV') ?? DEFAULT_ENVIRONMENT;
+  const name = readEnv('ENV') ?? DEFAULT_ENV;
   dotenv.config({ path: path.join(PROJECT_ROOT, `.env.${name}`), quiet: true });
 
-  const result = environmentSchema.safeParse(withOverrides(loadEnvironmentFile(name)));
+  const result = envSchema.safeParse(withOverrides(loadEnvFile(name)));
   if (!result.success) {
-    throw new Error(`Invalid configuration in environments/${name}.json:\n${result.error.message}`);
+    throw new Error(
+      `Invalid configuration in ${path.relative(PROJECT_ROOT, path.join(ENVS_DIR, `${name}.json`))}:\n${result.error.message}`,
+    );
   }
   return { name, ...result.data };
 };
 
-export const config: Readonly<EnvironmentConfig> = Object.freeze(resolveConfig());
+export const config: Readonly<EnvConfig> = Object.freeze(resolveConfig());
 
 export const poolUserFor = (parallelIndex: number): UserCredentials => {
   const user = config.users.pool[parallelIndex % config.users.pool.length];
@@ -75,4 +71,4 @@ export const poolUserFor = (parallelIndex: number): UserCredentials => {
   return user;
 };
 
-export type { AdminCredentials, EnvironmentConfig, UserCredentials } from './environment.schema';
+export type { AdminCredentials, EnvConfig, UserCredentials } from './env.schema';

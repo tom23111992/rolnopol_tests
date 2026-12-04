@@ -2,7 +2,7 @@ import { readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
-const TARGET = path.join(ROOT, 'environments/local.json');
+const TARGET = path.join(ROOT, 'src/config/envs/local.json');
 const REPO = 'jaktestowac/rolnopol';
 const SOURCE_FILE = 'data/database-base-state.json';
 
@@ -16,7 +16,7 @@ interface SeedUser extends Credentials {
   protected?: boolean;
 }
 
-interface LocalEnvironment {
+interface LocalEnv {
   users: { withData: Credentials; empty: Credentials; pool: Credentials[] };
   [key: string]: unknown;
 }
@@ -46,7 +46,7 @@ async function fetchSeedUsers(ref: string): Promise<Credentials[]> {
 async function main(): Promise<void> {
   const ref = await pinnedRef();
   const seedUsers = await fetchSeedUsers(ref);
-  const local = JSON.parse(await readFile(TARGET, 'utf8')) as LocalEnvironment;
+  const local = JSON.parse(await readFile(TARGET, 'utf8')) as LocalEnv;
 
   const pick = (email: string): Credentials => {
     const user = seedUsers.find((candidate) => candidate.email === email);
@@ -63,7 +63,7 @@ async function main(): Promise<void> {
 
   await writeFile(TARGET, `${JSON.stringify(local, null, 2)}\n`);
   process.stdout.write(
-    `Synced ${String(seedUsers.length)} users from ${REPO}@${ref.slice(0, 7)} into environments/local.json\n`,
+    `Synced ${String(seedUsers.length)} users from ${REPO}@${ref.slice(0, 7)} into src/config/envs/local.json\n`,
   );
 }
 
