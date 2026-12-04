@@ -124,12 +124,14 @@ npx playwright install chromium # install the browser used by UI tests
 .
 ├── docker/Dockerfile           # image of the application under test (pinned revision)
 ├── docker-compose.yml          # starts the application under test
-├── environments/               # one JSON file per environment, selected with ENV
-│   └── local.json
 ├── scripts/
-│   └── sync-test-users.mts     # refreshes test accounts in environments/local.json
+│   └── sync-test-users.mts     # refreshes test accounts in src/config/envs/local.json
 ├── src/
-│   └── config/                 # loads, resolves and validates the selected environment
+│   └── config/
+│       ├── envs/               # one JSON file per environment, selected with ENV
+│       │   └── local.json
+│       ├── env.schema.ts       # schema of an environment file
+│       └── index.ts            # loads, resolves and validates the selected environment
 ├── tests/
 │   ├── api/                    # Playwright project "api"
 │   ├── ui/                     # Playwright project "ui"
@@ -166,7 +168,7 @@ npm run test:ui -- --workers=1       # run sequentially
 
 ### One file per environment
 
-Every environment is a single JSON file in [`environments/`](./environments), named after the environment. Today there is one, [`local.json`](./environments/local.json), which points to the application on `localhost`:
+Every environment is a single JSON file in [`src/config/envs/`](./src/config/envs), named after the environment. Today there is one, [`local.json`](./src/config/envs/local.json), which points to the application on `localhost`:
 
 ```json
 {
@@ -197,12 +199,12 @@ The file is validated when tests start. A missing key or a wrong value (e.g. an 
 The environment is selected with the `ENV` variable, which is the name of the file without `.json`. The default is `local`.
 
 ```bash
-npm test               # environments/local.json
-ENV=qa npm test        # environments/qa.json
+npm test               # src/config/envs/local.json
+ENV=qa npm test        # src/config/envs/qa.json
 ENV=dev npm run test:api
 ```
 
-`ENV` can also be set in a `.env` file (see [`.env.example`](./.env.example)). An unknown name lists the available environments: `Unknown ENV "staging". Available environments: local.`
+`ENV` can also be set in a `.env` file (see [`.env.example`](./.env.example)). An unknown name lists the available environments: `Unknown ENV "staging". Available envs: local.`
 
 Two optional variables override URLs of any environment without editing its file:
 
@@ -215,7 +217,7 @@ API_URL=http://localhost:3001/api npm test
 
 The setup is ready for further environments; adding one requires no code changes:
 
-1. Copy `environments/local.json` to `environments/<name>.json`, e.g. `qa.json`.
+1. Copy `src/config/envs/local.json` to `src/config/envs/<name>.json`, e.g. `qa.json`.
 2. Set its URLs and accounts, and `"allowDataReset": false` for a shared environment.
 3. Run with `ENV=qa npm test`.
 
@@ -230,7 +232,7 @@ The setup is ready for further environments; adding one requires no code changes
 }
 ```
 
-Placeholder values are read from the shell, from CI secrets, or from `.env` / `.env.<name>` files (git-ignored). A missing variable stops the run with `Missing environment variable "QA_ADMIN_PASSWORD" required by environments/qa.json.`
+Placeholder values are read from the shell, from CI secrets, or from `.env` / `.env.<name>` files (git-ignored). A missing variable stops the run with `Missing environment variable "QA_ADMIN_PASSWORD" required by src/config/envs/qa.json.`
 
 ### Test accounts
 
@@ -245,7 +247,7 @@ Tests use the accounts that ship with Rolnopol's seed data; no accounts are crea
 
 **Parallel execution:** each Playwright worker gets its own account from `users.pool`, and the number of workers is capped at the pool size. Tests that change data never touch the same account at the same time.
 
-The accounts in `local.json` are not typed in by hand. `npm run users:sync` downloads them from Rolnopol's seed data (`data/database-base-state.json`, the state the application is reset to) at the revision the Docker image is built from (`ROLNOPOL_REF` in `docker-compose.yml`). Inactive accounts and accounts marked as `protected` in Rolnopol (login rejected by design) are skipped. Run it again after changing `ROLNOPOL_REF`:
+The accounts in `src/config/envs/local.json` are not typed in by hand. `npm run users:sync` downloads them from Rolnopol's seed data (`data/database-base-state.json`, the state the application is reset to) at the revision the Docker image is built from (`ROLNOPOL_REF` in `docker-compose.yml`). Inactive accounts and accounts marked as `protected` in Rolnopol (login rejected by design) are skipped. Run it again after changing `ROLNOPOL_REF`:
 
 ```bash
 npm run users:sync

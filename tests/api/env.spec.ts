@@ -1,7 +1,7 @@
 import { config } from '@config';
 import { expect, test } from '@playwright/test';
 
-test.describe('Environment', { tag: '@smoke' }, () => {
+test.describe('Env', { tag: '@smoke' }, () => {
   test('application is healthy', async ({ request }) => {
     const response = await request.get(`${config.apiUrl}/v1/healthcheck`);
 

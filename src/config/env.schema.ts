@@ -10,7 +10,7 @@ export const adminCredentialsSchema = z.object({
   password: z.string().min(1),
 });
 
-export const environmentSchema = z.object({
+export const envSchema = z.object({
   baseUrl: z.url(),
   apiUrl: z.url(),
   allowDataReset: z.boolean(),
@@ -24,4 +24,4 @@ export const environmentSchema = z.object({
 
 export type UserCredentials = z.infer<typeof userCredentialsSchema>;
 export type AdminCredentials = z.infer<typeof adminCredentialsSchema>;
-export type EnvironmentConfig = z.infer<typeof environmentSchema> & { name: string };
+export type EnvConfig = z.infer<typeof envSchema> & { name: string };
