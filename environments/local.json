@@ -1,0 +1,69 @@
+{
+  "baseUrl": "http://localhost:3000",
+  "apiUrl": "http://localhost:3000/api",
+  "allowDataReset": true,
+  "users": {
+    "withData": {
+      "email": "demo@example.com",
+      "password": "demo123"
+    },
+    "empty": {
+      "email": "emptyuser@rolnopol.demo.pl",
+      "password": "demoPass123"
+    },
+    "pool": [
+      {
+        "email": "test@example.com",
+        "password": "brownPass123"
+      },
+      {
+        "email": "john.doe@example.com",
+        "password": "johndoe123"
+      },
+      {
+        "email": "jane.smith@example.com",
+        "password": "janesmith456"
+      },
+      {
+        "email": "developer@example.com",
+        "password": "dev123456"
+      },
+      {
+        "email": "government@example.com",
+        "password": "gov123456"
+      },
+      {
+        "email": "lucy.westenra@rolnopol.demo.pl",
+        "password": "lucyPass123"
+      },
+      {
+        "email": "jonathan.harker@rolnopol.demo.pl",
+        "password": "jonathanPass123"
+      },
+      {
+        "email": "mina.murray@rolnopol.demo.pl",
+        "password": "minaPass123"
+      },
+      {
+        "email": "kris.kelvin@rolnopol.demo.pl",
+        "password": "krisPass123"
+      },
+      {
+        "email": "adi.cherryson@rolnopol.demo.pl",
+        "password": "adiPass123"
+      },
+      {
+        "email": "a.zamoyski@rolnopol.demo.pl",
+        "password": "zamoyskiPass123"
+      },
+      {
+        "email": "rinah.devi@rolnopol.demo.pl",
+        "password": "rinahPass123"
+      }
+    ]
+  },
+  "admin": {
+    "username": "superadmin",
+    "password": "SuperPass1234"
+  }
+}
