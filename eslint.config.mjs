@@ -13,6 +13,8 @@ export default defineConfig(
       'playwright-report/',
       'test-results/',
       'blob-report/',
+      'allure-results/',
+      'allure-report/',
       '**/*.mjs',
     ],
   },

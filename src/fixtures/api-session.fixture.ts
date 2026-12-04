@@ -37,14 +37,20 @@ export const apiSessionTest = usersTest.extend<ApiSessionFixtures>({
   },
   apiFor: async ({ request, apiCalls, credentialsFor }, use) => {
     const auth = new AuthClient(request, config.apiUrl);
-    await use(async (role) => {
-      const credentials = credentialsFor(role);
-      annotateUser(`api ${role}`, credentials.email);
-      const token = await auth.login(credentials);
-      return new UserSessionClient(request, config.apiUrl, (call) => apiCalls.push(call)).authorize(
-        token,
-      );
-    });
+    await use(async (role) =>
+      apiSessionTest.step(
+        `log in to the API as "${role}"`,
+        async () => {
+          const credentials = credentialsFor(role);
+          annotateUser(`api ${role}`, credentials.email);
+          const token = await auth.login(credentials);
+          return new UserSessionClient(request, config.apiUrl, (call) =>
+            apiCalls.push(call),
+          ).authorize(token);
+        },
+        { box: true },
+      ),
+    );
   },
   userApi: async ({ apiFor, apiAs }, use) => {
     await use(await apiFor(apiAs));

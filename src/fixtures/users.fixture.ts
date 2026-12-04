@@ -60,21 +60,40 @@ export const usersTest = base.extend<UsersFixtures>({
     }
   },
   createUser: async ({ api, deleteAfterTest }, use) => {
-    await use(async ({ role, balance, fields = [] } = {}) => {
-      const user = buildUser(role);
-      deleteAfterTest(user);
-      await api.auth.register(user);
-      const token = await api.auth.login(user);
-      for (const field of fields) {
-        await api.fields.create(field, token);
-      }
-      if (balance !== undefined && balance > 0) {
-        await api.financial.addIncome(balance, TEST_CARD, token);
-      }
-      return user;
+    await use(async (setup = {}) => {
+      const { role, balance, fields = [] } = setup;
+      return usersTest.step(
+        createUserTitle(setup),
+        async () => {
+          const user = buildUser(role);
+          deleteAfterTest(user);
+          await api.auth.register(user);
+          const token = await api.auth.login(user);
+          for (const field of fields) {
+            await api.fields.create(field, token);
+          }
+          if (balance !== undefined && balance > 0) {
+            await api.financial.addIncome(balance, TEST_CARD, token);
+          }
+          return user;
+        },
+        { box: true },
+      );
     });
   },
 });
+
+const createUserTitle = ({ role = 'user', balance, fields = [] }: UserSetup): string => {
+  const details: string[] = [];
+  if (fields.length > 0) {
+    details.push(fields.length === 1 ? '1 field' : `${String(fields.length)} fields`);
+  }
+  if (balance !== undefined && balance > 0) {
+    details.push(`${String(balance)} ROL`);
+  }
+  const title = `create user "${role}"`;
+  return details.length > 0 ? `${title} with ${details.join(' and ')}` : title;
+};
 
 export const annotateUser = (role: string, login: string): void => {
   usersTest.info().annotations.push({ type: 'logged in as', description: `${role} (${login})` });

@@ -1,18 +1,20 @@
 import os from 'node:os';
 import { config } from '@config';
 import { defineConfig, devices } from '@playwright/test';
+import { allureReporter } from './src/reporters';
 
 const isCI = !!process.env.CI;
 
 export default defineConfig({
   testDir: './tests',
+  globalSetup: './src/global-setup.ts',
   fullyParallel: true,
   forbidOnly: isCI,
   retries: isCI ? 2 : 0,
   timeout: 60_000,
   expect: { timeout: 10_000 },
   workers: Math.min(os.availableParallelism(), config.users.pool.length),
-  reporter: [['list'], ['html', { open: 'never' }]],
+  reporter: [['list'], ['html', { open: 'never' }], allureReporter],
   use: {
     baseURL: config.baseUrl,
     ...(config.syntheticToken !== undefined && {
@@ -20,7 +22,6 @@ export default defineConfig({
     }),
     trace: 'on-first-retry',
     screenshot: 'only-on-failure',
-    video: 'retain-on-failure',
   },
   projects: [
     {
@@ -30,12 +31,12 @@ export default defineConfig({
     {
       name: 'ui',
       testDir: './tests/ui',
-      use: { ...devices['Desktop Chrome'] },
+      use: { ...devices['Desktop Chrome'], trace: 'on' },
     },
     {
       name: 'mocked',
       testDir: './tests/mocked',
-      use: { ...devices['Desktop Chrome'] },
+      use: { ...devices['Desktop Chrome'], trace: 'on' },
     },
   ],
 });

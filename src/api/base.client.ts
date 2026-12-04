@@ -1,4 +1,5 @@
 import { test, type APIRequestContext } from '@playwright/test';
+import { attachment } from 'allure-js-commons';
 
 export interface ApiEnvelope<T> {
   success: boolean;
@@ -86,9 +87,9 @@ export abstract class BaseClient {
   }
 }
 
-const SECRET_KEY = /password|token|authorization|cvv|cardnumber/i;
+const SECRET_KEY = /password|token|authorization|cookie|cvv|cardnumber/i;
 
-const masked = (value: unknown): unknown => {
+export const masked = (value: unknown): unknown => {
   if (Array.isArray(value)) {
     return value.map(masked);
   }
@@ -103,7 +104,7 @@ const masked = (value: unknown): unknown => {
   return value;
 };
 
-const parseJson = (text: string): unknown => {
+export const parseJson = (text: string): unknown => {
   try {
     return JSON.parse(text);
   } catch {
@@ -112,8 +113,5 @@ const parseJson = (text: string): unknown => {
 };
 
 const attachJson = async (name: string, value: unknown): Promise<void> => {
-  await test.info().attach(name, {
-    body: JSON.stringify(value, null, 2),
-    contentType: 'application/json',
-  });
+  await attachment(name, JSON.stringify(value, null, 2), 'application/json');
 };

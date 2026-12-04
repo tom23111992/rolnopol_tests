@@ -38,7 +38,7 @@ What the framework takes for granted, where it stops, and what was found in the 
 - The application is slow under parallel load: pages and form submissions take several seconds. The defaults are raised in `playwright.config.ts` to 10 s per assertion and 60 s per test, and the farm setup scenario is marked `test.slow()`.
 - After registration the application redirects to the login page with a delay; the scenario waits up to 15 s. A marketplace purchase result also arrives a few seconds after confirming; tests wait up to 15 s.
 - `POST /login` takes about one second. Fixtures log in once per client and the response time budget does not count logins, but every API test that needs a user pays this second once.
-- On a heavily loaded machine (other processes, many workers with video recording) browser start-up and shutdown can exceed the test timeout. CI uses 2 workers per runner, where the suite is stable.
+- On a heavily loaded machine (other processes, many workers recording traces) browser start-up and shutdown can exceed the test timeout. CI uses 2 workers per runner, where the suite is stable.
 
 ### Data
 
@@ -49,7 +49,15 @@ What the framework takes for granted, where it stops, and what was found in the 
 ### CI
 
 - The `Tests` workflow is started manually and builds the application image in every job (about 20 s). Caching the image layers would shorten the run.
-- The HTML report is published as an artifact, not as a web page.
+- Both reports, the Playwright HTML report (`playwright-report`) and the Allure report (`allure-report`), are published as artifacts, not as web pages. The Allure report is one HTML file that opens from disk without a server.
+- `package-lock.json` must be generated with npm's default handling of peer dependencies. With `legacy-peer-deps=true` in a user `~/.npmrc`, npm leaves peer dependencies (e.g. `preact`, required by the Allure report) out of the lockfile and `npm ci` in CI fails with "Missing: … from lock file"; regenerate it with `npm install --legacy-peer-deps=false`.
+
+### Reporting
+
+- The Playwright HTML report cannot be configured to show attachments inside steps: screenshots always go to its **Screenshots** section and requests and responses to **Attachments**, with only a link in the step. This is why the Allure report was added; the HTML report stays for Playwright's own view and its Trace Viewer (see [Reporting](./ARCHITECTURE.md#reporting)).
+- The Allure report embeds the traces of browser tests, so the single file is large (about 80 MB for the current suite).
+- UI steps show only the API calls named in `apiCalls`. The page makes many background calls (feature flags, version, authorization) on every navigation; showing all of them would hide the ones that matter. All calls are still in the trace.
+- Allure attaches to a step only what is added with `attachment()` from `allure-js-commons`; attachments added with `testInfo.attach()` or `step.attach()` appear at the test level.
 
 ## Known application behaviour
 
