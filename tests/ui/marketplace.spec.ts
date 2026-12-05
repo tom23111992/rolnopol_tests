@@ -1,5 +1,4 @@
 import type { NewField, NewUser } from '@api';
-import { config } from '@config';
 import { buildField } from '@data/factories/farm.factory';
 import {
   INSUFFICIENT_FUNDS_MESSAGE,
@@ -83,38 +82,40 @@ test.describe('Marketplace', { tag: '@e2e' }, () => {
     });
   });
 
-  test('purchase is blocked when the user has insufficient funds', async ({
-    loginPage,
-    marketplacePage,
-    financialPage,
-    uiStep,
-  }) => {
-    const offer = marketplacePage.offers.first();
-    let balance = 0;
+  test.describe('without money', () => {
+    test.use({ loggedInAs: 'empty' });
 
-    await uiStep('user logs in and picks an offer above the balance', async () => {
-      await loginPage.openAndLoginAs(config.users.empty);
-      await marketplacePage.open();
-      balance = await marketplacePage.readBalance();
-      expect(await marketplacePage.readPrice(offer)).toBeGreaterThan(balance);
-    });
+    test('purchase is blocked when the user has insufficient funds', async ({
+      marketplacePage,
+      financialPage,
+      uiStep,
+    }) => {
+      const offer = marketplacePage.offers.first();
+      let balance = 0;
 
-    await uiStep(
-      'purchase is blocked with an error',
-      async () => {
-        await marketplacePage.buy(offer);
-        await expect(
-          marketplacePage.notifications.errorWith(INSUFFICIENT_FUNDS_MESSAGE),
-        ).toBeVisible({ timeout: PURCHASE_TIMEOUT });
-        await expect.poll(() => marketplacePage.readBalance()).toBe(balance);
-      },
-      { showApiCalls: ['POST /v1/marketplace/buy'] },
-    );
+      await uiStep('user picks an offer above the balance', async () => {
+        await marketplacePage.open();
+        balance = await marketplacePage.readBalance();
+        expect(await marketplacePage.readPrice(offer)).toBeGreaterThan(balance);
+      });
 
-    await uiStep('balance and transaction history are available', async () => {
-      await financialPage.open();
-      await expect(financialPage.currentBalance).toBeVisible();
-      await expect(financialPage.transactions).toBeVisible();
+      await uiStep(
+        'purchase is blocked with an error',
+        async () => {
+          await marketplacePage.buy(offer);
+          await expect(
+            marketplacePage.notifications.errorWith(INSUFFICIENT_FUNDS_MESSAGE),
+          ).toBeVisible({ timeout: PURCHASE_TIMEOUT });
+          await expect.poll(() => marketplacePage.readBalance()).toBe(balance);
+        },
+        { showApiCalls: ['POST /v1/marketplace/buy'] },
+      );
+
+      await uiStep('balance and transaction history are available', async () => {
+        await financialPage.open();
+        await expect(financialPage.currentBalance).toBeVisible();
+        await expect(financialPage.transactions).toBeVisible();
+      });
     });
   });
 

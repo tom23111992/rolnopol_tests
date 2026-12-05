@@ -4,6 +4,7 @@ import { attachImage, attachJson } from '@reporting';
 import type { BrowserContext } from '@playwright/test';
 import { PageApiRecorder, type PageApiCall } from './page-api-recorder';
 import { pageObjects, type PageObjects } from './pages.fixture';
+import { isSharedRole, sharedSession } from './shared-sessions';
 import { annotateUser, usersTest } from './users.fixture';
 
 export interface UiStepOptions {
@@ -28,9 +29,13 @@ export const browserTest = usersTest.extend<BrowserFixtures>({
     if (loggedInAs !== undefined) {
       const credentials = credentialsFor(loggedInAs);
       annotateUser(`browser ${loggedInAs}`, credentials.email);
-      const { user } = await new AuthClient(context.request, config.apiUrl).startSession(
-        credentials,
-      );
+      const { user, cookies } = isSharedRole(loggedInAs)
+        ? sharedSession(loggedInAs)
+        : {
+            ...(await new AuthClient(context.request, config.apiUrl).startSession(credentials)),
+            cookies: [],
+          };
+      await context.addCookies(cookies);
       await context.addCookies(
         Object.entries({
           rolnopolIsLogged: 'true',

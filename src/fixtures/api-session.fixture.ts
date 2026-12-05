@@ -1,6 +1,7 @@
 import { AdminClient, AuthClient, UserSessionClient, type ApiTiming } from '@api';
 import { config, type UserRole } from '@config';
 import { expect } from '@playwright/test';
+import { isSharedRole, sharedSession } from './shared-sessions';
 import { annotateUser, usersTest } from './users.fixture';
 
 interface ApiSessionFixtures {
@@ -42,11 +43,15 @@ export const apiSessionTest = usersTest.extend<ApiSessionFixtures>({
     const auth = new AuthClient(request, config.apiUrl);
     await use(async (role) =>
       apiSessionTest.step(
-        `log in to the API as "${role}"`,
+        isSharedRole(role)
+          ? `use the shared API session of "${role}"`
+          : `log in to the API as "${role}"`,
         async () => {
           const credentials = credentialsFor(role);
           annotateUser(`api ${role}`, credentials.email);
-          const token = await auth.login(credentials);
+          const token = isSharedRole(role)
+            ? sharedSession(role).token
+            : await auth.login(credentials);
           return new UserSessionClient(request, config.apiUrl, (timing) =>
             apiTimings.push(timing),
           ).authorize(token);

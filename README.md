@@ -270,7 +270,7 @@ Tests use the accounts that ship with Rolnopol's seed data; tests choose one wit
 | `users.pool`     | scenarios that modify data                  | all other usable seeded accounts |
 | `admin`          | admin API (`adminApi` fixture)              | `superadmin`                     |
 
-**Parallel execution:** each Playwright worker gets its own account from `users.pool`, and the number of workers is capped at the pool size. Tests that change data never touch the same account at the same time.
+**Parallel execution:** each Playwright worker gets its own account from `users.pool`, and the number of workers is capped at the pool size. Tests that change data never touch the same account at the same time. Rolnopol keeps one session per user, so `withData` and `empty`, used by many workers at once, are logged in only once per run by a global setup and every test reuses that session (see [Shared sessions](docs/ARCHITECTURE.md#shared-sessions)).
 
 The accounts in `src/config/envs/local.json` are not typed in by hand. `npm run users:sync` downloads them from Rolnopol's seed data (`data/database-base-state.json`, the state the application is reset to) at the revision the Docker image is built from (`ROLNOPOL_REF` in `docker-compose.yml`). Inactive accounts and accounts marked as `protected` in Rolnopol (login rejected by design) are skipped. Run it again after changing `ROLNOPOL_REF`:
 

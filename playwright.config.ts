@@ -7,7 +7,7 @@ const isCI = !!process.env.CI;
 
 export default defineConfig({
   testDir: './tests',
-  globalSetup: './src/reporting/global-setup.ts',
+  globalSetup: ['./src/reporting/global-setup.ts', './src/fixtures/shared-sessions.ts'],
   fullyParallel: true,
   forbidOnly: isCI,
   retries: isCI ? 2 : 0,
