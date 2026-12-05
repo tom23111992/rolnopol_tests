@@ -1,12 +1,11 @@
 export {
   BaseClient,
-  masked,
-  parseJson,
-  type ApiCall,
-  type ApiCallListener,
   type ApiEnvelope,
   type ApiResult,
+  type ApiTiming,
+  type ApiTimingListener,
 } from './base.client';
+export { masked, parseJson } from './utils';
 export { AdminClient } from './clients/admin.client';
 export { AuthClient, type LoginSession, type NewUser } from './clients/auth.client';
 export { FieldsClient, type NewField } from './clients/fields.client';

@@ -1,5 +1,6 @@
 import { TOP_UP_DESCRIPTION, type NewUser } from '@api';
 import { expect, test } from '@fixtures';
+import { formatRol } from '@pages';
 
 test.describe('Financial page', { tag: '@e2e' }, () => {
   test.describe('new account with income', () => {
@@ -16,15 +17,14 @@ test.describe('Financial page', { tag: '@e2e' }, () => {
       uiStep,
     }) => {
       await uiStep('user logs in and opens the financial page', async () => {
-        await loginPage.open();
-        await loginPage.loginAs(user);
+        await loginPage.openAndLoginAs(user);
         await financialPage.open();
       });
 
       await uiStep('income is the latest transaction and sets the balance', async () => {
         const latest = financialPage.transactionRows.first();
         await expect(latest).toContainText(TOP_UP_DESCRIPTION);
-        await expect(latest).toContainText(`+${String(income)},00 ROL`);
+        await expect(latest).toContainText(`+${formatRol(income)}`);
         await expect(financialPage.currentBalance).toHaveText(
           await financialPage.balanceAfter(latest).innerText(),
         );

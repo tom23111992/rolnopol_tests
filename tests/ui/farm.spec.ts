@@ -17,8 +17,7 @@ test.describe('Farm page', { tag: '@e2e' }, () => {
     uiStep,
   }) => {
     await uiStep('user logs in and opens the farm page', async () => {
-      await loginPage.open();
-      await loginPage.loginAs(user);
+      await loginPage.openAndLoginAs(user);
       await farmPage.open();
     });
 
