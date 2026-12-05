@@ -37,7 +37,7 @@ jobs:
       HUSKY: '0'
       SHARDS: ${{ inputs.shards }}
       WORKERS: ${{ inputs.workers }}
-      MAX_TESTS_WITHOUT_SHARDING: '5'
+      MAX_TESTS_WITHOUT_SHARDING: '20'
       SHARDED_PROJECTS: ui mocked
     steps:
       - name: Validate inputs
@@ -61,28 +61,36 @@ jobs:
       - run: npm ci
 
       - id: matrix
-        name: Split projects into shards
+        name: Group projects into jobs
         run: |
           include='[]'
+          shared=()
+          add_job() {
+            include=$(jq -c --arg name "$1" --arg projects "$2" --argjson shard "$3" --argjson total "$4" \
+              '. + [{name: $name, projects: $projects, shard: $shard, total: $total}]' <<< "$include")
+          }
           for project in api ui mocked; do
             tests=$(npx playwright test --list --project="$project" 2>/dev/null \
               | sed -n 's/^Total: \([0-9]*\) tests\{0,1\} in .*/\1/p' || true)
             tests=${tests:-0}
             if [[ " $SHARDED_PROJECTS " == *" $project "* ]] && (( tests > MAX_TESTS_WITHOUT_SHARDING )); then
               total=$(( tests < SHARDS ? tests : SHARDS ))
+              echo "$project: $tests tests, $total shards, each with its own application" | tee -a "$GITHUB_STEP_SUMMARY"
+              for shard in $(seq 1 "$total"); do
+                add_job "$project" "$project" "$shard" "$total"
+              done
             else
-              total=1
+              echo "$project: $tests tests, in the shared job" | tee -a "$GITHUB_STEP_SUMMARY"
+              shared+=("$project")
             fi
-            echo "$project: $tests tests, $total shard(s)" | tee -a "$GITHUB_STEP_SUMMARY"
-            for shard in $(seq 1 "$total"); do
-              include=$(jq -c --arg project "$project" --argjson shard "$shard" --argjson total "$total" \
-                '. + [{project: $project, shard: $shard, total: $total}]' <<< "$include")
-            done
           done
+          if (( ${#shared[@]} > 0 )); then
+            add_job "$(IFS=+; echo "${shared[*]}")" "${shared[*]}" 1 1
+          fi
           echo "include=$include" >> "$GITHUB_OUTPUT"
 
   test:
-    name: ${{ matrix.project }} ${{ matrix.shard }}/${{ matrix.total }}
+    name: ${{ matrix.name }} ${{ matrix.shard }}/${{ matrix.total }}
     needs: setup
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -93,10 +101,10 @@ jobs:
     env:
       ENV: ${{ inputs.env }}
       HUSKY: '0'
-      PROJECT: ${{ matrix.project }}
+      PROJECTS: ${{ matrix.projects }}
       SHARD: ${{ matrix.shard }}/${{ matrix.total }}
       WORKERS: ${{ inputs.workers }}
-      PLAYWRIGHT_BLOB_OUTPUT_NAME: report-${{ matrix.project }}-${{ matrix.shard }}.zip
+      PLAYWRIGHT_BLOB_OUTPUT_NAME: report-${{ matrix.name }}-${{ matrix.shard }}.zip
     steps:
       - uses: actions/checkout@v7
 
@@ -112,7 +120,7 @@ jobs:
 
       - name: Start application and pull Playwright image
         run: |
-          if [[ "$PROJECT" != api ]]; then
+          if [[ "$PROJECTS" != api ]]; then
             image="mcr.microsoft.com/playwright:v$(node -p "require('@playwright/test/package.json').version")-noble"
             echo "PLAYWRIGHT_IMAGE=$image" >> "$GITHUB_ENV"
             docker pull --quiet "$image" &
@@ -127,11 +135,14 @@ jobs:
 
       - name: Run tests
         run: |
-          args=(--project="$PROJECT" --shard="$SHARD" --reporter=list,github,blob --pass-with-no-tests)
+          args=(--shard="$SHARD" --reporter=list,github,blob --pass-with-no-tests)
+          for project in $PROJECTS; do
+            args+=(--project="$project")
+          done
           if [[ "$WORKERS" != auto ]]; then
             args+=(--workers="$WORKERS")
           fi
-          if [[ "$PROJECT" == api ]]; then
+          if [[ "$PROJECTS" == api ]]; then
             npx playwright test "${args[@]}"
           else
             docker run --rm --network host --ipc host \
@@ -147,7 +158,7 @@ jobs:
       - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() }}
         with:
-          name: blob-report-${{ matrix.project }}-${{ matrix.shard }}
+          name: blob-report-${{ matrix.name }}-${{ matrix.shard }}
           path: blob-report
           if-no-files-found: ignore
           retention-days: 1

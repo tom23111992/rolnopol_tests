@@ -259,7 +259,7 @@ Unique suffixes keep parallel tests apart; deleting users keeps the application'
 - `fullyParallel` is on: tests run in parallel across and within files.
 - The number of workers equals the number of CPU cores (`os.availableParallelism()`, also in CI where `workers` is `auto`), capped at the size of `users.pool`, so no two workers share an account.
 - Tests do not depend on each other or on order; each creates or chooses its own data.
-- In CI the projects and shards run as a matrix of separate jobs, each with its own application instance (see the README).
+- In CI the projects that are not split run together in one job on one application instance; a project with more than 20 tests is split into shards, each a separate job with its own application instance (see the README).
 
 ## Reporting
 

@@ -22,7 +22,7 @@ What the framework takes for granted, where it stops, and what was found in the 
 
 - Node.js 22 or newer, Docker with Compose v2, Chromium installed by Playwright.
 - A new environment (dev, qa) is added as one JSON file in `src/config/envs/`; secrets come from environment variables or CI secrets through `${VAR}` placeholders.
-- CI runs on GitHub-hosted `ubuntu-latest` runners; every job starts its own application instance.
+- CI runs on GitHub-hosted `ubuntu-latest` runners; every job starts its own application instance. Projects below the sharding threshold share one job and one instance.
 
 ## Limitations
 
