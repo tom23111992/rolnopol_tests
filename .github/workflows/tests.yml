@@ -38,6 +38,7 @@ jobs:
       SHARDS: ${{ inputs.shards }}
       WORKERS: ${{ inputs.workers }}
       MAX_TESTS_WITHOUT_SHARDING: '5'
+      SHARDED_PROJECTS: ui mocked
     steps:
       - name: Validate inputs
         run: |
@@ -67,7 +68,7 @@ jobs:
             tests=$(npx playwright test --list --project="$project" 2>/dev/null \
               | sed -n 's/^Total: \([0-9]*\) tests\{0,1\} in .*/\1/p' || true)
             tests=${tests:-0}
-            if (( tests > MAX_TESTS_WITHOUT_SHARDING )); then
+            if [[ " $SHARDED_PROJECTS " == *" $project "* ]] && (( tests > MAX_TESTS_WITHOUT_SHARDING )); then
               total=$(( tests < SHARDS ? tests : SHARDS ))
             else
               total=1
