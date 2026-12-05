@@ -120,4 +120,24 @@ test.describe('Marketplace', { tag: '@e2e' }, () => {
       await expect(financialPage.transactions).toBeVisible();
     });
   });
+
+  test.describe('browsing offers', () => {
+    test.use({ loggedInAs: 'empty' });
+
+    test('offers are filtered by text', async ({ marketplacePage, uiStep }) => {
+      const animalType = 'horse';
+
+      await uiStep('user opens the marketplace with offers of different items', async () => {
+        await marketplacePage.open();
+        await expect(marketplacePage.offerCard(animalType)).not.toHaveCount(0);
+        await expect(marketplacePage.offers.filter({ hasNotText: animalType })).not.toHaveCount(0);
+      });
+
+      await uiStep(`filter "${animalType}" shows only matching offers`, async () => {
+        await marketplacePage.filterOffers(animalType);
+        await expect(marketplacePage.offers.filter({ hasNotText: animalType })).toHaveCount(0);
+        await expect(marketplacePage.offerCard(animalType)).not.toHaveCount(0);
+      });
+    });
+  });
 });
