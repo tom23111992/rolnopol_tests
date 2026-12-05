@@ -135,6 +135,8 @@ The fixtures are split by responsibility and merged with `mergeTests` in `src/fi
 
 Rolnopol keeps one session per user: a new login invalidates the previous token of that user. Many tests use the seeded `withData` and `empty` accounts at the same time, in the API, the `ui` and the `mocked` projects, so a test logging in on its own would log out a test running in another worker. The second global setup (`src/fixtures/shared-sessions.ts`) therefore logs in to both accounts once per run and passes the token and cookies to the workers in an environment variable; `apiFor`, `userApi` and `loggedInAs` use them instead of logging in. No test logs in to these accounts through the form or `POST /login`. `worker` accounts belong to one worker at a time, and accounts created by a test to that test, so they log in normally (the UI login is covered on such accounts). The admin API allows several sessions, so `adminApi` logs in per test.
 
+Tests never get in each other's way, also when they use the same account at the same time: a test that needs data creates it itself (`createUser` with fields or a balance) and the data is deleted after the test, and a test checks only its own data, never the state of the whole application (e.g. the admin test checks that the configured accounts are listed, not that the user count matches). The seeded `withData` and `empty` accounts are read-only: no test writes to them, so the tests that rely on their seeded state (an empty account with balance 0 for the insufficient funds scenarios, the transactions of `withData`) can run next to each other.
+
 ## UI tests and the Page Object Model
 
 ```ts
@@ -260,9 +262,9 @@ Unique suffixes keep parallel tests apart; deleting users keeps the application'
 ## Parallel execution
 
 - `fullyParallel` is on: tests run in parallel across and within files.
-- The number of workers equals the number of CPU cores (`os.availableParallelism()`, also in CI where `workers` is `auto`), capped at the size of `users.pool`, so no two workers share an account.
+- The number of workers equals the number of CPU cores (`os.availableParallelism()`; in CI 4 by default, or one per core with `workers: auto`), capped at the size of `users.pool`, so no two workers share an account.
 - Tests do not depend on each other or on order; each creates or chooses its own data.
-- In CI the projects that are not split run together in one job on one application instance; a project with more than 20 tests is split into shards, each a separate job with its own application instance (see the README).
+- In CI every project runs in its own job; a browser project with more than 20 tests is split into shards. Each job has its own application instance (see the README).
 
 ## Reporting
 

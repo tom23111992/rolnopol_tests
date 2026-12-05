@@ -22,7 +22,7 @@ What the framework takes for granted, where it stops, and what was found in the 
 
 - Node.js 22 or newer, Docker with Compose v2, Chromium installed by Playwright.
 - A new environment (dev, qa) is added as one JSON file in `src/config/envs/`; secrets come from environment variables or CI secrets through `${VAR}` placeholders.
-- CI runs on GitHub-hosted `ubuntu-latest` runners; every job starts its own application instance. Projects below the sharding threshold share one job and one instance.
+- CI runs on GitHub-hosted `ubuntu-latest` runners; every job starts its own application instance.
 
 ## Limitations
 
@@ -50,7 +50,7 @@ What the framework takes for granted, where it stops, and what was found in the 
 
 - The `Tests` workflow is started manually and builds the application image in every job (about 20 s). Caching the image layers would shorten the run.
 - Browser tests in CI run in the Playwright image, which is pulled in every browser job while the application image is built. Its tag must match the `@playwright/test` version, so it is derived from the installed package.
-- GitHub does not guarantee a number of cores: standard hosted runners for public repositories have 4, for private ones 2. With `workers: auto` the number of workers follows the runner; the application under test, not the runner, is the limit under parallel load (see Timing).
+- GitHub does not guarantee a number of cores: standard hosted runners for public repositories have 4, for private ones 2. CI uses 4 workers by default, which matches a public repository runner; with `workers: auto` the number of workers follows the runner instead; the application under test, not the runner, is the limit under parallel load (see Timing).
 - Both reports, the Playwright HTML report (`playwright-report`) and the Allure report (`allure-report`), are published as artifacts, not as web pages. The Allure report is one HTML file that opens from disk without a server.
 - `package-lock.json` must be generated with npm's default handling of peer dependencies. With `legacy-peer-deps=true` in a user `~/.npmrc`, npm leaves peer dependencies (e.g. `preact`, required by the Allure report) out of the lockfile and `npm ci` in CI fails with "Missing: … from lock file"; regenerate it with `npm install --legacy-peer-deps=false`.
 
