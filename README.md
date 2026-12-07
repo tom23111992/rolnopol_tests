@@ -1,4 +1,4 @@
-# rorlnopol_tests
+# rolnopol_tests
 
 Test automation framework for the [Rolnopol](https://github.com/jaktestowac/rolnopol) web application, built with [Playwright](https://playwright.dev/) and TypeScript: end-to-end UI tests, REST API tests and frontend tests on mocked API responses.
 
@@ -8,7 +8,7 @@ Test automation framework for the [Rolnopol](https://github.com/jaktestowac/roln
 | [Architecture](./docs/ARCHITECTURE.md)                               | technologies, project structure, layers, fixtures, test design, test data, reporting |
 | [Assumptions and limitations](./docs/ASSUMPTIONS-AND-LIMITATIONS.md) | what the framework assumes, where it stops, application bugs found by the tests      |
 
-**Latest test report:** https://tom23111992.github.io/rorlnopol_tests/ (Allure report of the latest run of the `Tests` workflow; see [Test reports](#test-reports)).
+**Latest test report:** https://tom23111992.github.io/rolnopol_tests/ (Allure report of the latest run of the `Tests` workflow; see [Test reports](#test-reports)).
 
 ## Quick start
 
@@ -43,6 +43,7 @@ npm run report:allure                 # build the Allure report: allure-report/i
 - [Continuous integration](#continuous-integration)
   - [Lint (`lint.yml`)](#lint-lintyml)
   - [Tests (`tests.yml`)](#tests-testsyml)
+  - [Dependency updates](#dependency-updates)
 - [Code quality](#code-quality)
 - [Troubleshooting](#troubleshooting)
 
@@ -302,7 +303,7 @@ These are public demo accounts of Rolnopol, so `local.json` is committed.
 
 | Report                                | How to get to it                                                                                                  | When to use it                                                                              |
 | ------------------------------------- | ----------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
-| **Allure report on GitHub Pages**     | open https://tom23111992.github.io/rorlnopol_tests/, or the link in the **Summary** of a `Tests` run              | the latest CI run in the browser, nothing to download; with the history of the last 20 runs |
+| **Allure report on GitHub Pages**     | open https://tom23111992.github.io/rolnopol_tests/, or the link in the **Summary** of a `Tests` run               | the latest CI run in the browser, nothing to download; with the history of the last 20 runs |
 | Allure report of a given run          | **Actions → Tests →** the run → **Artifacts → `allure-report`**, unzip, open `index.html`                         | any run of the last 14 days, not only the latest                                            |
 | Playwright HTML report of a given run | **Artifacts → `playwright-report`**, unzip, run `npx playwright show-report <folder>` (needed to open the traces) | Playwright's own view and the trace viewer                                                  |
 | Local reports                         | after `npm test`: `npm run report` (Playwright HTML), `npm run report:allure` and open `allure-report/index.html` | your own runs                                                                               |
@@ -326,7 +327,11 @@ Runs on every pull request: ESLint (`npm run lint`), the TypeScript compiler (`n
 
 ### Tests (`tests.yml`)
 
-Started manually: **Actions → Tests → Run workflow** (available once the workflow is on the default branch).
+Runs on every pull request to `main` with the default inputs (except for pull requests that change only documentation), and manually: **Actions → Tests → Run workflow**, where the inputs below can be changed. Pull request runs publish their reports as artifacts but do not change the report on GitHub Pages.
+
+### Dependency updates
+
+Dependabot (`.github/dependabot.yml`) checks npm packages and GitHub Actions weekly and opens grouped pull requests (Playwright, Allure, lint and types, actions), so each update is checked by the lint and test workflows before it is merged. `@types/node` stays on the major version of the Node.js in `.nvmrc`.
 
 | Input     | Default | Meaning                                                                                                                                                                                                                                                               |
 | --------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -338,21 +343,21 @@ How it runs:
 
 1. **Prepare matrix** validates the inputs and, for any `env` other than `local`, writes the environment's secrets (`ENV_FILE_<NAME>`) and runs the environment check (`playwright test --project=environment`). When the environment is down, the run summary says so (`Environment qa is down`, with the URL and the reason), the job fails and no test job or report is started. For `local` the application is started and checked in each test job (`docker compose up --wait` waits for its healthcheck). Then it counts the tests of each project (`playwright test --list`) and builds the list of jobs: one job per project, so `api`, `ui` and `mocked` are reported and rerun separately. Only the browser projects listed in `SHARDED_PROJECTS` (`ui`, `mocked`) are split further, and only when they have more than 20 tests (`MAX_TESTS_WITHOUT_SHARDING`): into `shards` runners, but never more runners than tests. Each job costs about 40 s of setup (application image, `npm ci`, Playwright image), more than most projects need for their tests, hence the high threshold. With the current 50 tests nothing is split and 3 jobs run. The split is written to the run summary.
 2. **Test** runs one job per project or shard, all at the same time. Each job prints the runner's CPU cores and memory to the run summary, starts its own copy of the application (`docker compose up`, only for `env: local`; any other environment is already running and is only tested), runs `playwright test --project=<project> --no-deps --shard=<n>/<total>` (`--no-deps`: the environment was already checked) and uploads a blob report. Separate GitHub runners cannot reach one application instance, so each shard of a split project starts its own. Browser projects run inside the official Playwright image (`mcr.microsoft.com/playwright:v<version>-noble`, the version taken from `@playwright/test`), which already contains Chromium and its system libraries; the image is pulled while the application image is being built, so no browser installation step is needed. `api` runs directly on the runner. Every job has its own application instance, so jobs never share data.
-3. **Merge reports** combines all blob reports (`playwright.merge.config.ts`) into one HTML report and one JUnit file, published as the `playwright-report` artifact, builds the Allure report, published as the `allure-report` artifact (both kept 14 days) and on GitHub Pages, and writes the test summary. The Pages site holds only the report of the latest run, from any branch: the job force-pushes it to the `gh-pages` branch as a single commit, so the branch does not grow with every run (the report is about 60 MB). The Allure history is kept next to it, in `history/history.jsonl` on `gh-pages`: the job restores it before building the report and publishes it again with the new run added, so the report shows trends and the results of each test in the last 20 runs (`historyLimit` in `allurerc.mjs`), without keeping their screenshots or requests. Runs from all branches go into the same history.
+3. **Merge reports** combines all blob reports (`playwright.merge.config.ts`) into one HTML report and one JUnit file, published as the `playwright-report` artifact, builds the Allure report, published as the `allure-report` artifact (both kept 14 days) and on GitHub Pages, and writes the test summary. The Pages site holds only the report of the latest run, from any branch: the job force-pushes it to the `gh-pages` branch as a single commit, so the branch does not grow with every run. Pages gets the multi-file version of the Allure report (`ALLURE_TARGET=site`), which loads screenshots and traces only when a step is opened, instead of the single file of about 70 MB that the artifact keeps for opening from disk. The Allure history is kept next to it, in `history/history.jsonl` on `gh-pages`: the job restores it before building the report and publishes it again with the new run added, so the report shows trends and the results of each test in the last 20 runs (`historyLimit` in `allurerc.mjs`), without keeping their screenshots or requests. Runs from all branches go into the same history.
 
 **Why 4 workers.** A worker is one Playwright process running one test at a time. GitHub's standard hosted runners for public repositories have 4 CPU cores and 16 GB of memory, so 4 workers use the whole runner, where the old value of 2 left half of it idle. GitHub does not guarantee this: private repositories get 2 cores, and on such a runner 4 workers compete for the CPU. The **Runner resources** step shows the cores each job actually had; with `workers: auto` Playwright uses `os.availableParallelism()`, so the number follows whatever runner the job gets. The cap at the size of `users.pool` (12 accounts) keeps every worker on its own account.
 
 Where to see the results on GitHub:
 
-| Place                                                        | What it shows                                                                                                                                                  |
-| ------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Run page → **Summary**                                       | totals (passed / failed / flaky / skipped, wall time), a table per project, failed and flaky tests first, every test with its duration, retries and location   |
-| Log of a test job → step **Run tests**                       | each test of that shard with ✓ / ✘ and its duration (`list` reporter)                                                                                          |
-| Run page → **Annotations**                                   | failed tests with the error message and file/line (`github` reporter)                                                                                          |
-| Artifact `playwright-report`                                 | full HTML report (open `index.html`), JUnit XML                                                                                                                |
-| Artifact `allure-report`                                     | Allure report in one file (open `index.html`): tests grouped by project, steps with screenshots, requests and responses inside them                            |
-| GitHub Pages: https://tom23111992.github.io/rorlnopol_tests/ | the same Allure report of the latest run, opened in the browser without downloading, with the history of the last 20 runs; the link is also in the run summary |
-| Allure → **Environments**                                    | the environment of the run with its URLs, browser, Playwright and Node.js versions, and in CI the branch, commit and a link to the run                         |
+| Place                                                       | What it shows                                                                                                                                                  |
+| ----------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Run page → **Summary**                                      | totals (passed / failed / flaky / skipped, wall time), a table per project, failed and flaky tests first, every test with its duration, retries and location   |
+| Log of a test job → step **Run tests**                      | each test of that shard with ✓ / ✘ and its duration (`list` reporter)                                                                                          |
+| Run page → **Annotations**                                  | failed tests with the error message and file/line (`github` reporter)                                                                                          |
+| Artifact `playwright-report`                                | full HTML report (open `index.html`), JUnit XML                                                                                                                |
+| Artifact `allure-report`                                    | Allure report in one file (open `index.html`): tests grouped by project, steps with screenshots, requests and responses inside them                            |
+| GitHub Pages: https://tom23111992.github.io/rolnopol_tests/ | the same Allure report of the latest run, opened in the browser without downloading, with the history of the last 20 runs; the link is also in the run summary |
+| Allure → **Environments**                                   | the environment of the run with its URLs, browser, Playwright and Node.js versions, and in CI the branch, commit and a link to the run                         |
 
 The summary can be produced locally from any JSON report:
 

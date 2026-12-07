@@ -29,7 +29,8 @@ How the framework is built and why. For running the tests see the [README](../RE
 | ESLint (typescript-eslint, Playwright plugin) | static analysis                        | type-aware rules (floating promises, unsafe `any`) and Playwright rules (awaited calls, web-first assertions)                                                                                                                |
 | Prettier                                      | formatting                             | no style discussions in review                                                                                                                                                                                               |
 | Husky + lint-staged                           | pre-commit hook                        | lint and formatting are checked before code reaches the repository                                                                                                                                                           |
-| GitHub Actions                                | CI                                     | lint on every pull request; tests on demand with a matrix of projects × shards and one merged report                                                                                                                         |
+| Dependabot                                    | dependency updates                     | weekly grouped pull requests for npm packages and GitHub Actions, checked by the lint and test workflows                                                                                                                     |
+| GitHub Actions                                | CI                                     | lint and tests on every pull request, tests also on demand for any environment, one merged report                                                                                                                            |
 
 ## Project structure
 
@@ -87,7 +88,7 @@ How the framework is built and why. For running the tests see the [README](../RE
 │   └── mocked/                     # Playwright project "mocked"
 ├── playwright.config.ts
 ├── playwright.merge.config.ts      # reporters for merging CI shards
-├── allurerc.mjs                    # Allure report: single file, grouped by project, history of 20 runs
+├── allurerc.mjs                    # Allure report: single file (multi-file for GitHub Pages), grouped by project, history of 20 runs
 ├── eslint.config.mjs
 ├── tsconfig.json
 └── .env.example
@@ -247,7 +248,7 @@ test('lists current prices and the user portfolio', async ({ apiMock, commoditie
 - `respondWith(endpoint, data)` returns `{ success: true, data }`, the envelope of the real API; `failWith(endpoint, status, error)` returns an error; `respondWithRaw(endpoint, status, body)` returns any body, also one that is not valid JSON. Endpoints are matched by path, so query parameters do not matter.
 - Invalid responses are data-driven (`src/mocks/data/invalid-responses.mock-data.ts`): server error with a message, `success: false` with status 200, error without a message, HTML instead of JSON, truncated JSON. Each must end with an error notification and no alerts.
 - Mocked data uses fixed dates and values, so assertions compare exact text.
-- A test for a known application bug is marked `test.fail()` with the reason. It describes the correct behaviour, passes as "expected to fail" today and starts failing, as a reminder to remove the mark, once the bug is fixed.
+- A test for a known application bug is marked `test.fail()` with the reason. It describes the correct behaviour, passes as "expected to fail" today and starts failing, as a reminder to remove the mark, once the bug is fixed. Such a test first waits until the page has handled the response (the error or the empty state is shown) and then checks the correct state with a short timeout (`RENDERED_TIMEOUT`, 1 s), so the known bug fails it in about 2 s instead of the full 10 s assertion timeout.
 
 ## Test data management
 
@@ -294,7 +295,10 @@ Allure shows attachments inside the step they were added in, so the screenshots,
 ## Code quality rules
 
 - TypeScript in strict mode with `noUncheckedIndexedAccess` and `exactOptionalPropertyTypes`.
-- ESLint with `strictTypeChecked` and `stylisticTypeChecked` from typescript-eslint, `no-floating-promises`, explicit return types and no `console`.
+- ESLint with `strictTypeChecked` and `stylisticTypeChecked` from typescript-eslint, `no-floating-promises`, explicit return types, no `console`, `eqeqeq`, `prefer-const`, `object-shorthand`, `no-param-reassign` and exhaustive `switch` statements.
+- Imports across layers go through the path aliases (`@api`, `@config`, `@pages`, `@fixtures`, ...): `no-restricted-imports` rejects `../../` and `src/` paths, so moving a file inside a layer does not break its users.
+- The JavaScript config files (`allurerc.mjs`, `eslint.config.mjs`) are linted too, without type-aware rules.
+- Prettier formats every file (`.prettierrc.json`, `.editorconfig`); ESLint has its formatting rules turned off (`eslint-config-prettier`), so the two never disagree.
 - `eslint-plugin-playwright` on tests, page objects, fixtures and mocks:
 
 | Scope                         | Rules                                                                                                                                                                                                                                 |

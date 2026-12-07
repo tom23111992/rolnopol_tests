@@ -48,7 +48,7 @@ What the framework takes for granted, where it stops, and what was found in the 
 
 ### CI
 
-- The `Tests` workflow is started manually and builds the application image in every job (about 20 s). Caching the image layers would shorten the run.
+- The `Tests` workflow runs on pull requests and on demand, and builds the application image in every job (about 20 s). Caching the image layers would shorten the run.
 - Browser tests in CI run in the Playwright image, which is pulled in every browser job while the application image is built. Its tag must match the `@playwright/test` version, so it is derived from the installed package.
 - GitHub does not guarantee a number of cores: standard hosted runners for public repositories have 4, for private ones 2. CI uses 4 workers by default, which matches a public repository runner; with `workers: auto` the number of workers follows the runner instead; the application under test, not the runner, is the limit under parallel load (see Timing).
 - Both reports, the Playwright HTML report (`playwright-report`) and the Allure report (`allure-report`), are published as artifacts. The Allure report is one HTML file that opens from disk without a server; it is also published on GitHub Pages (`gh-pages` branch), which keeps the full report of the latest run only and the Allure history (results, not attachments) of the last 20 runs, and is public like the repository. The history mixes runs from all branches and environments. Requests and responses in it have passwords, tokens and cookies masked.
@@ -58,7 +58,8 @@ What the framework takes for granted, where it stops, and what was found in the 
 ### Reporting
 
 - The Playwright HTML report cannot be configured to show attachments inside steps: screenshots always go to its **Screenshots** section and requests and responses to **Attachments**, with only a link in the step. This is why the Allure report was added; the HTML report stays for Playwright's own view and its Trace Viewer (see [Reporting](./ARCHITECTURE.md#reporting)).
-- The Allure report embeds the traces of browser tests, so the single file is large (about 80 MB for the current suite).
+- The Allure report embeds the traces of browser tests, so the single file in the artifact is large (about 70 MB for the current suite); GitHub Pages gets the multi-file version, which loads them on demand.
+- `npm audit` reports moderate vulnerabilities in `glob` / `minimatch` used by the `allure` command line tool that builds the report. They do not reach the tests or the application; the fix needs a breaking upgrade of `allure`, which Dependabot will propose once it is released.
 - UI steps show only the API calls named in `showApiCalls`. The page makes many background calls (feature flags, version, authorization) on every navigation; showing all of them would hide the ones that matter. All calls are still in the trace.
 - Allure attaches to a step only what is added with `attachment()` from `allure-js-commons`; attachments added with `testInfo.attach()` or `step.attach()` appear at the test level.
 
