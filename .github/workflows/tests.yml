@@ -161,6 +161,8 @@ jobs:
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    permissions:
+      contents: write
     env:
       HUSKY: '0'
     steps:
@@ -201,3 +203,20 @@ jobs:
           name: allure-report
           path: allure-report/index.html
           retention-days: 14
+
+      - name: Publish Allure report to GitHub Pages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          site=$(mktemp -d)
+          cp allure-report/index.html "$site/index.html"
+          touch "$site/.nojekyll"
+          cd "$site"
+          git init --quiet --initial-branch gh-pages
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add --all
+          git commit --quiet --message "Allure report of run ${GITHUB_RUN_ID} on ${GITHUB_REF_NAME}"
+          git push --quiet --force "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" gh-pages
+          url="https://${GITHUB_REPOSITORY_OWNER}.github.io/${GITHUB_REPOSITORY#*/}/"
+          echo "Allure report: $url (a minute after the run, once GitHub Pages has deployed it)" >> "$GITHUB_STEP_SUMMARY"
