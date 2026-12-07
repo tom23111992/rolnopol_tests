@@ -143,6 +143,8 @@ npx playwright install chromium # install the browser used by UI tests
 
 ## Test suites
 
+In CI a pull request runs only the spec files it adds or changes, in the job of their project; the full suite runs manually (**Actions → Tests → Run workflow**), see [Tests (`tests.yml`)](#tests-testsyml).
+
 | Project       | File                                    | What it tests                                                                                                                                                                            |
 | ------------- | --------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `ui`          | `tests/ui/farm-setup.spec.ts`           | register → log in → add field → add cows, goats and sheep to the field → add two staff members and assign them → farm overview lists everything                                          |
@@ -322,9 +324,7 @@ Runs on every pull request: ESLint (`npm run lint`), the TypeScript compiler (`n
 
 ### Tests (`tests.yml`)
 
-Runs on every pull request to `main` with the default inputs (except for pull requests that change only documentation), and manually: **Actions → Tests → Run workflow**, where the inputs below can be changed. Pull request runs publish their reports as artifacts but do not change the report on GitHub Pages.
-
-A pull request runs only the tests affected by its changes (`playwright test --only-changed`, compared with the base branch): the changed spec files and every spec that imports a changed file, directly or through other files. A change in a spec runs only that spec; a change in `src/` usually runs everything, since every test imports `@fixtures`, which imports all page objects and API clients. Changes that Playwright cannot trace through imports run all tests: the Playwright config, `package.json` and the lockfile, `.nvmrc`, `tsconfig.json`, the Docker files, `tests.yml`, the environment files in `src/config/envs/` and the global setups (`FULL_RUN_PATHS` in the workflow). A pull request that affects no test (e.g. only the ESLint config or `lint.yml`) runs no test jobs. The run summary says which files were selected. Manual runs always run all tests.
+Runs manually: **Actions → Tests → Run workflow**, where the inputs below can be changed; a manual run always runs all tests. It also runs on pull requests to `main` that add or change a spec file (`tests/**/*.spec.ts`), with the default inputs, and then runs only those spec files, each in the job of its project; projects without a changed spec get no job. A pull request that changes no spec file (code in `src/`, configuration, documentation) does not run the tests at all, so a change outside the specs is tested by a manual run. Pull request runs publish their reports as artifacts but do not change the report on GitHub Pages.
 
 Each run is named after what it tests, so runs are told apart in the **Actions** list: `Tests · qa · main · 3 shards × 4 workers` for a manual run, `Tests · local · PR #7 <title>` for a pull request. A new commit pushed to a pull request cancels the run of the previous commit; manual runs never cancel each other, so the same branch can be tested on several environments at the same time. Only their **Merge reports** jobs wait for each other (concurrency group `allure-pages`), so each one restores the Allure history published by the previous one and no run is lost from it. When a third run finishes while one is waiting, GitHub cancels the waiting one, whose test jobs and their blob reports are still there.
 
@@ -369,7 +369,7 @@ npx playwright test --project=ui --shard=1/3 --workers=2
 
 ### Dependency updates
 
-Dependabot (`.github/dependabot.yml`) checks npm packages and GitHub Actions weekly and opens grouped pull requests (Playwright, Allure, lint and types, actions), so each update is checked by the lint and test workflows before it is merged. `@types/node` stays on the major version of the Node.js in `.nvmrc`. Major versions of `typescript` are skipped until `typescript-eslint` supports them (its peer range is `<6.1.0` in 8.74); remove the rule once it does.
+Dependabot (`.github/dependabot.yml`) checks npm packages and GitHub Actions weekly and opens grouped pull requests (Playwright, Allure, lint and types, actions), each checked by the lint workflow; they change no spec file, so the tests do not run on them: run the Tests workflow manually on the Dependabot branch before merging. `@types/node` stays on the major version of the Node.js in `.nvmrc`. Major versions of `typescript` are skipped until `typescript-eslint` supports them (its peer range is `<6.1.0` in 8.74); remove the rule once it does.
 
 ## Code quality
 

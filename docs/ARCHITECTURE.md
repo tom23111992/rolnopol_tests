@@ -29,7 +29,7 @@ How the framework is built and why. For running the tests see the [README](../RE
 | ESLint (typescript-eslint, Playwright plugin) | static analysis                        | type-aware rules (floating promises, unsafe `any`) and Playwright rules (awaited calls, web-first assertions)                                                                                                                |
 | Prettier                                      | formatting                             | no style discussions in review                                                                                                                                                                                               |
 | Husky + lint-staged                           | pre-commit hook                        | lint and formatting are checked before code reaches the repository                                                                                                                                                           |
-| Dependabot                                    | dependency updates                     | weekly grouped pull requests for npm packages and GitHub Actions, checked by the lint and test workflows                                                                                                                     |
+| Dependabot                                    | dependency updates                     | weekly grouped pull requests for npm packages and GitHub Actions, checked by the lint workflow (tests run manually)                                                                                                          |
 | GitHub Actions                                | CI                                     | lint and tests on every pull request, tests also on demand for any environment, one merged report                                                                                                                            |
 
 ## Project structure
@@ -38,7 +38,7 @@ How the framework is built and why. For running the tests see the [README](../RE
 .
 ├── .github/workflows/
 │   ├── lint.yml                    # ESLint, TypeScript and Prettier on every pull request
-│   └── tests.yml                   # manually triggered test run (matrix + sharding + merged report)
+│   └── tests.yml                   # all tests when run manually; on a pull request only its added or changed spec files (matrix + sharding + merged report)
 ├── docker/
 │   ├── Dockerfile                  # image of the application under test (pinned revision)
 │   └── feature-flags.ini           # flags pinned in the test instance (synthetic traffic)
@@ -81,7 +81,7 @@ How the framework is built and why. For running the tests see the [README](../RE
 │       ├── attachments.ts          # JSON and image attachments shown inside the current step
 │       ├── reporters.ts            # Allure reporter settings shared by both configs
 │       └── global-setup.ts         # clears old Allure results before a run
-├── tests/
+├── tests/                          # a pull request that adds or changes a spec here runs only that spec in CI
 │   ├── environment/                # Playwright project "environment": healthcheck, run before the others
 │   ├── api/                        # Playwright project "api"
 │   ├── ui/                         # Playwright project "ui"

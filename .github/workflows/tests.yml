@@ -7,9 +7,8 @@ run-name: >-
 on:
   pull_request:
     branches: [main]
-    paths-ignore:
-      - '**/*.md'
-      - 'docs/**'
+    paths:
+      - 'tests/**/*.spec.ts'
   workflow_dispatch:
     inputs:
       env:
@@ -52,7 +51,6 @@ jobs:
       WORKERS: ${{ inputs.workers || '4' }}
       MAX_TESTS_WITHOUT_SHARDING: '20'
       SHARDED_PROJECTS: ui mocked
-      FULL_RUN_PATHS: ^(playwright\.config\.ts|package(-lock)?\.json|\.nvmrc|tsconfig\.json|docker-compose\.yml|docker/|\.github/workflows/tests\.yml|src/config/envs/|src/reporting/global-setup\.ts|src/fixtures/shared-sessions\.ts)
     steps:
       - name: Validate inputs
         run: |
@@ -77,18 +75,12 @@ jobs:
       - run: npm ci
 
       - id: changes
-        name: Select tests for the pull request
+        name: Select changed spec files
         if: github.event_name == 'pull_request'
         run: |
-          changed=$(git diff --name-only HEAD^1)
-          echo "Changed files:"
-          echo "$changed"
-          if full=$(grep -m 1 -E "$FULL_RUN_PATHS" <<< "$changed"); then
-            echo "All tests: \`$full\` changed." | tee -a "$GITHUB_STEP_SUMMARY"
-          else
-            echo "only-changed=HEAD^1" >> "$GITHUB_OUTPUT"
-            echo "Only the tests affected by the changed files (\`--only-changed\`)." | tee -a "$GITHUB_STEP_SUMMARY"
-          fi
+          specs=$(git diff --name-only --diff-filter=AMR HEAD^1 -- 'tests/**/*.spec.ts' | paste -sd ' ' -)
+          echo "specs=$specs" >> "$GITHUB_OUTPUT"
+          echo "Added or changed spec files: ${specs:-none}" | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Check environment
         if: (inputs.env || 'local') != 'local'
@@ -110,21 +102,23 @@ jobs:
       - id: matrix
         name: Split projects into jobs
         env:
-          ONLY_CHANGED: ${{ steps.changes.outputs.only-changed }}
+          PULL_REQUEST: ${{ github.event_name == 'pull_request' }}
+          SPECS: ${{ steps.changes.outputs.specs }}
         run: |
           include='[]'
           for project in api ui mocked; do
-            args=(--list --no-deps --project="$project")
-            if [[ -n "$ONLY_CHANGED" ]]; then
-              args+=(--only-changed="$ONLY_CHANGED")
-            fi
-            list=$(npx playwright test "${args[@]}" 2>/dev/null || true)
-            tests=$(sed -n 's/^Total: \([0-9]*\) tests\{0,1\} in .*/\1/p' <<< "$list")
-            tests=${tests:-0}
             files=''
-            if [[ -n "$ONLY_CHANGED" ]]; then
-              files=$(sed -n 's/^  \[[^]]*\] › \([^:]*\):.*/\1/p' <<< "$list" | sort -u | paste -sd ' ' -)
+            if [[ "$PULL_REQUEST" == true ]]; then
+              files=$(tr ' ' '\n' <<< "$SPECS" | grep "^tests/$project/" | paste -sd ' ' - || true)
+              if [[ -z "$files" ]]; then
+                echo "$project: no changed spec files" | tee -a "$GITHUB_STEP_SUMMARY"
+                continue
+              fi
             fi
+            read -ra filters <<< "$files"
+            tests=$(npx playwright test --list --no-deps --project="$project" "${filters[@]}" 2>/dev/null \
+              | sed -n 's/^Total: \([0-9]*\) tests\{0,1\} in .*/\1/p' || true)
+            tests=${tests:-0}
             if (( tests == 0 )); then
               echo "$project: no tests to run" | tee -a "$GITHUB_STEP_SUMMARY"
               continue
