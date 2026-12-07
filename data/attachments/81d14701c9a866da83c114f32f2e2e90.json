@@ -1,0 +1,21 @@
+{
+  "status": 200,
+  "durationMs": 10,
+  "body": {
+    "success": true,
+    "timestamp": "2026-12-07T10:49:00.521Z",
+    "data": {
+      "token": "***",
+      "username": "superadmin",
+      "expiresIn": "1 hour",
+      "permissions": [
+        "read",
+        "write",
+        "delete",
+        "backup",
+        "restore"
+      ]
+    },
+    "message": "Login successful"
+  }
+}

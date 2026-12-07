@@ -1,0 +1,365 @@
+{
+  "status": 200,
+  "durationMs": 28,
+  "body": {
+    "success": true,
+    "timestamp": "2026-12-07T10:49:00.557Z",
+    "data": {
+      "offers": [
+        {
+          "id": 1,
+          "sellerId": 1,
+          "itemType": "animal",
+          "itemId": 6,
+          "price": 130.99,
+          "description": "Healthy animals for sale.",
+          "status": "active",
+          "createdAt": "2025-07-20T11:07:54.926Z",
+          "updatedAt": "2025-07-20T11:07:54.926Z",
+          "details": {
+            "type": "goat",
+            "amount": 500
+          },
+          "sellerLabel": "Demo User"
+        },
+        {
+          "id": 3,
+          "sellerId": 1,
+          "itemType": "field",
+          "itemId": 13,
+          "price": 1200,
+          "description": "Prime agricultural land. Great for crops or livestock especially for pigs.",
+          "status": "active",
+          "createdAt": "2025-07-20T11:12:13.771Z",
+          "updatedAt": "2025-07-20T11:18:58.692Z",
+          "details": {
+            "name": "Moje Pole 5",
+            "area": 132
+          },
+          "sellerLabel": "Demo User"
+        },
+        {
+          "id": 4,
+          "sellerId": 2,
+          "itemType": "field",
+          "itemId": 14,
+          "price": 300,
+          "description": "Prime land for crops.",
+          "status": "active",
+          "createdAt": "2025-07-23T12:00:20.000Z",
+          "updatedAt": "2025-07-23T12:00:20.000Z",
+          "details": {
+            "name": "Green Meadow",
+            "area": 120
+          },
+          "sellerLabel": "John Brown"
+        },
+        {
+          "id": 6,
+          "sellerId": 4,
+          "itemType": "field",
+          "itemId": 18,
+          "price": 400,
+          "description": "Large field, great for expansion.",
+          "status": "active",
+          "createdAt": "2025-07-23T12:00:22.000Z",
+          "updatedAt": "2025-07-23T12:00:22.000Z",
+          "details": {
+            "name": "Smith's Patch",
+            "area": 22
+          },
+          "sellerLabel": "Jane Smith"
+        },
+        {
+          "id": 12,
+          "sellerId": 2,
+          "itemType": "field",
+          "itemId": 22,
+          "price": 250,
+          "description": "Willow Grove, fertile and well-irrigated.",
+          "status": "active",
+          "createdAt": "2025-07-25T12:30:00.000Z",
+          "updatedAt": "2025-07-25T12:30:00.000Z",
+          "details": {
+            "name": "Willow Grove",
+            "area": 28
+          },
+          "sellerLabel": "John Brown"
+        },
+        {
+          "id": 13,
+          "sellerId": 3,
+          "itemType": "animal",
+          "itemId": 17,
+          "price": 300,
+          "description": "Strong horses, perfect for farm work.",
+          "status": "active",
+          "createdAt": "2025-07-25T12:35:00.000Z",
+          "updatedAt": "2025-07-25T12:35:00.000Z",
+          "details": {
+            "type": "horse",
+            "amount": 3
+          },
+          "sellerLabel": "John Doe"
+        },
+        {
+          "id": 14,
+          "sellerId": 5,
+          "itemType": "animal",
+          "itemId": 18,
+          "price": 110,
+          "description": "Healthy sheep, ready for a new home.",
+          "status": "active",
+          "createdAt": "2025-07-25T12:40:00.000Z",
+          "updatedAt": "2025-07-25T12:40:00.000Z",
+          "details": {
+            "type": "sheep",
+            "amount": 12
+          },
+          "sellerLabel": "Developer Account"
+        },
+        {
+          "id": 16,
+          "sellerId": 2,
+          "itemType": "animal",
+          "itemId": 20,
+          "price": 95,
+          "description": "Goats, healthy and ready for sale.",
+          "status": "active",
+          "createdAt": "2025-07-25T13:20:00.000Z",
+          "updatedAt": "2025-07-25T13:20:00.000Z",
+          "details": {
+            "type": "goat",
+            "amount": 15
+          },
+          "sellerLabel": "John Brown"
+        },
+        {
+          "id": 17,
+          "sellerId": 6,
+          "itemType": "field",
+          "itemId": 27,
+          "price": 999.99,
+          "description": "Government field for sale.",
+          "status": "active",
+          "createdAt": "2025-07-26T11:00:00.000Z",
+          "updatedAt": "2025-07-26T11:00:00.000Z",
+          "details": {
+            "name": "Research Field Alpha",
+            "area": 150
+          },
+          "sellerLabel": "Government Account"
+        },
+        {
+          "id": 18,
+          "sellerId": 6,
+          "itemType": "animal",
+          "itemId": 21,
+          "price": 499.99,
+          "description": "Government cows for sale.",
+          "status": "active",
+          "createdAt": "2025-07-26T11:05:00.000Z",
+          "updatedAt": "2025-07-26T11:05:00.000Z",
+          "details": {
+            "type": "cow",
+            "amount": 20
+          },
+          "sellerLabel": "Government Account"
+        },
+        {
+          "id": 19,
+          "sellerId": 6,
+          "itemType": "field",
+          "itemId": 29,
+          "price": 1500,
+          "description": "Lush government orchard with mature fruit trees and irrigation system.",
+          "status": "active",
+          "createdAt": "2025-07-26T12:00:00.000Z",
+          "updatedAt": "2025-07-26T12:00:00.000Z",
+          "details": {
+            "name": "Research Orchard Delta",
+            "area": 120
+          },
+          "sellerLabel": "Government Account"
+        },
+        {
+          "id": 20,
+          "sellerId": 6,
+          "itemType": "animal",
+          "itemId": 22,
+          "price": 799.99,
+          "description": "Healthy sheep, ideal for wool production and eco-farming.",
+          "status": "active",
+          "createdAt": "2025-07-26T12:05:00.000Z",
+          "updatedAt": "2025-07-26T12:05:00.000Z",
+          "details": {
+            "type": "sheep",
+            "amount": 35
+          },
+          "sellerLabel": "Government Account"
+        },
+        {
+          "id": 21,
+          "sellerId": 6,
+          "itemType": "animal",
+          "itemId": 23,
+          "price": 299.99,
+          "description": "Bee colonies for pollination and honey production, government-certified.",
+          "status": "active",
+          "createdAt": "2025-07-26T12:10:00.000Z",
+          "updatedAt": "2025-07-26T12:10:00.000Z",
+          "details": {
+            "type": "sheep",
+            "amount": 12
+          },
+          "sellerLabel": "Government Account"
+        },
+        {
+          "id": 22,
+          "sellerId": 6,
+          "itemType": "field",
+          "itemId": 28,
+          "price": 1200,
+          "description": "Spacious research field, ideal for crop rotation experiments and soil studies.",
+          "status": "active",
+          "createdAt": "2025-07-27T09:00:00.000Z",
+          "updatedAt": "2025-07-27T09:00:00.000Z",
+          "details": {
+            "name": "Research Field Beta",
+            "area": 275
+          },
+          "sellerLabel": "Government Account"
+        },
+        {
+          "id": 23,
+          "sellerId": 6,
+          "itemType": "field",
+          "itemId": 30,
+          "price": 950,
+          "description": "Experimental wheat plot with advanced irrigation and monitoring systems.",
+          "status": "active",
+          "createdAt": "2025-07-27T09:10:00.000Z",
+          "updatedAt": "2025-07-27T09:10:00.000Z",
+          "details": {
+            "name": "Research Field Gamma",
+            "area": 160
+          },
+          "sellerLabel": "Government Account"
+        },
+        {
+          "id": 24,
+          "sellerId": 6,
+          "itemType": "field",
+          "itemId": 31,
+          "price": 2200,
+          "description": "Large solar research meadow, perfect for renewable energy projects and biodiversity studies.",
+          "status": "active",
+          "createdAt": "2025-07-27T09:20:00.000Z",
+          "updatedAt": "2025-07-27T09:20:00.000Z",
+          "details": {
+            "name": "Research Meadow",
+            "area": 100
+          },
+          "sellerLabel": "Government Account"
+        },
+        {
+          "id": 25,
+          "sellerId": 6,
+          "itemType": "animal",
+          "itemId": 26,
+          "price": 199.99,
+          "description": "Government ducks for sale.",
+          "status": "active",
+          "createdAt": "2025-07-28T10:00:00.000Z",
+          "updatedAt": "2025-07-28T10:00:00.000Z",
+          "details": {
+            "type": "duck",
+            "amount": 15
+          },
+          "sellerLabel": "Government Account"
+        },
+        {
+          "id": 26,
+          "sellerId": 6,
+          "itemType": "field",
+          "itemId": 32,
+          "price": 1800,
+          "description": "Experimental Plot Delta, ideal for research.",
+          "status": "active",
+          "createdAt": "2025-07-28T10:05:00.000Z",
+          "updatedAt": "2025-07-28T10:05:00.000Z",
+          "details": {
+            "name": "Experimental Plot Delta",
+            "area": 80
+          },
+          "sellerLabel": "Government Account"
+        },
+        {
+          "id": 27,
+          "sellerId": 6,
+          "itemType": "animal",
+          "itemId": 27,
+          "price": 299.99,
+          "description": "Goats from government research farm.",
+          "status": "active",
+          "createdAt": "2025-07-28T10:10:00.000Z",
+          "updatedAt": "2025-07-28T10:10:00.000Z",
+          "details": {
+            "type": "goat",
+            "amount": 40
+          },
+          "sellerLabel": "Government Account"
+        },
+        {
+          "id": 28,
+          "sellerId": 7,
+          "itemType": "animal",
+          "itemId": 28,
+          "price": 149.99,
+          "description": "Turkeys for sale, government certified.",
+          "status": "active",
+          "createdAt": "2025-07-28T10:15:00.000Z",
+          "updatedAt": "2025-07-28T10:15:00.000Z",
+          "details": {
+            "type": "turkey",
+            "amount": 10
+          },
+          "sellerLabel": "Rolai"
+        },
+        {
+          "id": 29,
+          "sellerId": 6,
+          "itemType": "field",
+          "itemId": 37,
+          "price": 155500,
+          "description": "B104-GS12",
+          "status": "active",
+          "createdAt": "2025-08-26T12:00:00.000Z",
+          "updatedAt": "2025-08-26T12:00:00.000Z",
+          "details": {
+            "name": "B104-GS12",
+            "area": 2305
+          },
+          "sellerLabel": "Government Account"
+        },
+        {
+          "id": 30,
+          "sellerId": 6,
+          "itemType": "field",
+          "itemId": 38,
+          "price": 155500,
+          "description": "B104-GS13",
+          "status": "active",
+          "createdAt": "2025-08-26T12:00:00.000Z",
+          "updatedAt": "2025-08-26T12:00:00.000Z",
+          "details": {
+            "name": "B104-GS13",
+            "area": 2301
+          },
+          "sellerLabel": "Government Account"
+        }
+      ],
+      "total": 22
+    }
+  }
+}

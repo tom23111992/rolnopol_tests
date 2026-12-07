@@ -1,0 +1,17 @@
+{
+  "status": 200,
+  "durationMs": 1103,
+  "body": {
+    "success": true,
+    "timestamp": "2026-12-07T10:49:40.336Z",
+    "data": {
+      "displayedName": "E2E farmer 64c9b37b",
+      "email": "e2e.farmer.64c9b37b@rolnopol.test",
+      "isActive": true,
+      "lastLogin": "2026-12-07T10:49:37.330Z",
+      "id": 21,
+      "updatedAt": "2026-12-07T10:49:37.330Z"
+    },
+    "message": "Account deleted successfully"
+  }
+}

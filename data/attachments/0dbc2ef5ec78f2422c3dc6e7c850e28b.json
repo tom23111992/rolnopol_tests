@@ -1,0 +1,10 @@
+{
+  "method": "POST",
+  "url": "http://localhost:3000/api/v1/register",
+  "headers": {},
+  "body": {
+    "email": "e2e.buyer.9d4ab7b5@rolnopol.test",
+    "displayedName": "E2E buyer 9d4ab7b5",
+    "password": "***"
+  }
+}

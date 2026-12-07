@@ -1,0 +1,1 @@
+{"id":"aa63a2746ec4ac6daef81e988932022c.259864bbb84e0941359ea9e4c0db04ac","fullName":"api/authorization.spec.ts › Authorization › GET /users/profile requires a token","name":"GET /users/profile requires a token","status":"passed","testResultsByEnv":{"default":"e81387e5416768170b6a7f3bf96f0f33"}}

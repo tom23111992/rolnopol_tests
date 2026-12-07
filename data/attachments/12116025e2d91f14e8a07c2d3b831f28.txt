@@ -1,0 +1,1 @@
+GET    /v1/animals                      401      8 ms

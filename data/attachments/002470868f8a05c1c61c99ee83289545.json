@@ -1,0 +1,18 @@
+{
+  "method": "POST",
+  "url": "http://localhost:3000/api/v1/marketplace/buy",
+  "headers": {
+    "sec-ch-ua-platform": "\"Windows\"",
+    "referer": "http://localhost:3000/marketplace.html",
+    "accept-language": "en-US",
+    "sec-ch-ua": "\"HeadlessChrome\";v=\"159\", \"Not/A)Brand\";v=\"8\", \"Chromium\";v=\"159\"",
+    "sec-ch-ua-mobile": "?0",
+    "x-synthetic-token": "***",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.8154.6 Safari/537.36",
+    "content-type": "application/json",
+    "token": "***"
+  },
+  "body": {
+    "offerId": 1
+  }
+}

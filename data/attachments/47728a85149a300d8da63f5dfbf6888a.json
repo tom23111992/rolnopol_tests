@@ -1,0 +1,12 @@
+{
+  "status": 200,
+  "durationMs": 63,
+  "body": {
+    "success": true,
+    "timestamp": "2026-12-07T10:49:00.723Z",
+    "data": {
+      "offers": [],
+      "total": 0
+    }
+  }
+}

@@ -1,0 +1,1 @@
+{"id":"6fbebad3a0defa232b57bb0fc529d097.259864bbb84e0941359ea9e4c0db04ac","fullName":"api/authorization.spec.ts › Authorization › GET /staff rejects a forged token","name":"GET /staff rejects a forged token","status":"passed","testResultsByEnv":{"default":"e92998f0c414217177cf1cde00fccba2"}}

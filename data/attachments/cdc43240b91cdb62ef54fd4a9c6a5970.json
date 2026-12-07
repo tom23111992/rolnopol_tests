@@ -1,0 +1,9 @@
+{
+  "status": 401,
+  "durationMs": 36,
+  "body": {
+    "success": false,
+    "timestamp": "2026-12-07T10:49:00.062Z",
+    "error": "Access token required"
+  }
+}

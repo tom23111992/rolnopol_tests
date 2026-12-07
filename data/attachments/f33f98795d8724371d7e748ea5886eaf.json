@@ -1,0 +1,71 @@
+{
+  "status": 200,
+  "durationMs": 19,
+  "body": {
+    "success": true,
+    "timestamp": "2026-12-07T10:49:00.627Z",
+    "data": [
+      {
+        "userId": 1,
+        "type": "chicken",
+        "amount": 101,
+        "createdAt": "2025-07-17T21:43:46.098Z",
+        "id": 1,
+        "fieldId": 2
+      },
+      {
+        "userId": 1,
+        "type": "squid",
+        "amount": 1,
+        "createdAt": "2025-07-17T21:46:27.664Z",
+        "id": 2
+      },
+      {
+        "userId": 1,
+        "type": "cow",
+        "amount": 100,
+        "createdAt": "2025-07-17T23:02:01.598Z",
+        "id": 3,
+        "fieldId": 1
+      },
+      {
+        "userId": 1,
+        "type": "pig",
+        "amount": 150,
+        "createdAt": "2025-07-17T23:02:52.272Z",
+        "id": 4,
+        "fieldId": 6
+      },
+      {
+        "userId": 1,
+        "type": "chicken",
+        "amount": 1112,
+        "createdAt": "2025-07-17T23:05:44.887Z",
+        "id": 5
+      },
+      {
+        "userId": 1,
+        "type": "goat",
+        "amount": 500,
+        "fieldId": 0,
+        "createdAt": "2025-07-19T13:31:08.661Z",
+        "id": 6
+      },
+      {
+        "userId": 1,
+        "type": "chicken",
+        "amount": 120,
+        "fieldId": 0,
+        "createdAt": "2025-07-19T13:38:32.465Z",
+        "id": 7
+      },
+      {
+        "userId": 1,
+        "type": "pig",
+        "amount": 8,
+        "createdAt": "2025-07-23T12:00:02.000Z",
+        "id": 10
+      }
+    ]
+  }
+}

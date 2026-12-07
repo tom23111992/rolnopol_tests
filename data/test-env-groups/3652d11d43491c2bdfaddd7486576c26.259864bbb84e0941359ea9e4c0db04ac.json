@@ -1,0 +1,1 @@
+{"id":"3652d11d43491c2bdfaddd7486576c26.259864bbb84e0941359ea9e4c0db04ac","fullName":"api/authorization.spec.ts › Authorization › GET /users/profile rejects a forged token","name":"GET /users/profile rejects a forged token","status":"passed","testResultsByEnv":{"default":"78c300aed3dc33a55d74dc92c9c680ca"}}

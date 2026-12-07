@@ -1,0 +1,1 @@
+{"id":"46aa27955d4452d98eca8496a7de8e20.259864bbb84e0941359ea9e4c0db04ac","fullName":"api/authorization.spec.ts › Authorization › GET /financial/account rejects a forged token","name":"GET /financial/account rejects a forged token","status":"passed","testResultsByEnv":{"default":"d13563cd48d37f8118ed49b39296da6c"}}

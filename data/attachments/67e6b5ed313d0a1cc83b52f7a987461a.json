@@ -1,0 +1,23 @@
+{
+  "status": 201,
+  "durationMs": 3694,
+  "body": {
+    "success": true,
+    "timestamp": "2026-12-07T10:49:22.785Z",
+    "data": {
+      "user": {
+        "displayedName": "E2E saver 8e078a32",
+        "email": "e2e.saver.8e078a32@rolnopol.test",
+        "isActive": true,
+        "lastLogin": null,
+        "id": 20
+      },
+      "token": "***",
+      "expiration": {
+        "hours": 24
+      },
+      "loginTime": "2026-12-07T10:49:22.784Z"
+    },
+    "message": "User registered successfully"
+  }
+}

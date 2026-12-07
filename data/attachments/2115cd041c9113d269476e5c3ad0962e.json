@@ -1,0 +1,17 @@
+{
+  "status": 200,
+  "durationMs": 1109,
+  "body": {
+    "success": true,
+    "timestamp": "2026-12-07T10:49:49.054Z",
+    "data": {
+      "displayedName": "E2E seller ea478591",
+      "email": "e2e.seller.ea478591@rolnopol.test",
+      "isActive": true,
+      "lastLogin": "2026-12-07T10:49:46.942Z",
+      "id": 22,
+      "updatedAt": "2026-12-07T10:49:46.942Z"
+    },
+    "message": "Account deleted successfully"
+  }
+}

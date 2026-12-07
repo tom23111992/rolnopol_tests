@@ -1,0 +1,61 @@
+{
+  "status": 200,
+  "durationMs": 15,
+  "body": {
+    "success": true,
+    "timestamp": "2026-12-07T10:49:00.572Z",
+    "data": {
+      "offers": [
+        {
+          "id": 1,
+          "sellerId": 1,
+          "itemType": "animal",
+          "itemId": 6,
+          "price": 130.99,
+          "description": "Healthy animals for sale.",
+          "status": "active",
+          "createdAt": "2025-07-20T11:07:54.926Z",
+          "updatedAt": "2025-07-20T11:07:54.926Z",
+          "details": {
+            "type": "goat",
+            "amount": 500
+          },
+          "sellerLabel": "Demo User"
+        },
+        {
+          "id": 2,
+          "sellerId": 1,
+          "itemType": "field",
+          "itemId": 4,
+          "price": 200,
+          "description": "Prime land for crops.",
+          "status": "cancelled",
+          "createdAt": "2025-07-20T11:08:36.679Z",
+          "updatedAt": "2025-07-20T11:18:14.168Z",
+          "details": {
+            "name": "Konopka",
+            "area": 111
+          },
+          "sellerLabel": "Demo User"
+        },
+        {
+          "id": 3,
+          "sellerId": 1,
+          "itemType": "field",
+          "itemId": 13,
+          "price": 1200,
+          "description": "Prime agricultural land. Great for crops or livestock especially for pigs.",
+          "status": "active",
+          "createdAt": "2025-07-20T11:12:13.771Z",
+          "updatedAt": "2025-07-20T11:18:58.692Z",
+          "details": {
+            "name": "Moje Pole 5",
+            "area": 132
+          },
+          "sellerLabel": "Demo User"
+        }
+      ],
+      "total": 3
+    }
+  }
+}

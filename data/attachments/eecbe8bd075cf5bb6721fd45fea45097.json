@@ -1,0 +1,9 @@
+{
+  "status": 403,
+  "durationMs": 11,
+  "body": {
+    "success": false,
+    "timestamp": "2026-12-07T10:49:00.518Z",
+    "error": "Invalid or expired admin token"
+  }
+}

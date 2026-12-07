@@ -1,0 +1,32 @@
+{
+  "status": 200,
+  "durationMs": 30,
+  "body": {
+    "success": true,
+    "timestamp": "2026-12-07T10:49:00.551Z",
+    "data": {
+      "users": {
+        "total": 18,
+        "active": 18,
+        "inactive": 0,
+        "avgProfileCompleteness": 0.4
+      },
+      "tokens": {
+        "totalTokens": 3,
+        "activeUserTokens": 2,
+        "activeAdminTokens": 1
+      },
+      "system": {
+        "uptime": 9.707562097,
+        "memory": {
+          "rss": 92180480,
+          "heapTotal": 28876800,
+          "heapUsed": 24959088,
+          "external": 2658579,
+          "arrayBuffers": 20098
+        },
+        "version": "1.127.0"
+      }
+    }
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "method": "POST",
+  "url": "http://localhost:3000/api/v1/fields",
+  "headers": {
+    "Authorization": "***"
+  },
+  "body": {
+    "name": "Field 62c10f76",
+    "area": 12
+  }
+}

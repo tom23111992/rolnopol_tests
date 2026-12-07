@@ -1,0 +1,9 @@
+{
+  "status": 200,
+  "durationMs": 64,
+  "body": {
+    "success": true,
+    "timestamp": "2026-12-07T10:49:00.710Z",
+    "data": []
+  }
+}

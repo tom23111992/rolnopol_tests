@@ -1,0 +1,9 @@
+{
+  "status": 400,
+  "durationMs": 16,
+  "body": {
+    "success": false,
+    "timestamp": "2026-12-07T10:49:00.602Z",
+    "error": "Insufficient funds to complete purchase (no overdraft allowed)"
+  }
+}

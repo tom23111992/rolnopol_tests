@@ -1,0 +1,2 @@
+GET    /v1/admin/users                  200     19 ms
+GET    /v1/admin/stats                  200     30 ms

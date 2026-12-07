@@ -1,0 +1,76 @@
+{
+  "status": 200,
+  "durationMs": 10,
+  "body": {
+    "success": true,
+    "timestamp": "2026-12-07T10:49:00.621Z",
+    "data": [
+      {
+        "id": 1,
+        "userId": 1,
+        "name": "Polana 1231",
+        "area": 12
+      },
+      {
+        "id": 2,
+        "userId": 1,
+        "name": "Ubytek",
+        "area": 12
+      },
+      {
+        "id": 3,
+        "userId": 1,
+        "name": "Polanica",
+        "area": 12
+      },
+      {
+        "id": 4,
+        "userId": 1,
+        "name": "Konopka",
+        "area": 111
+      },
+      {
+        "id": 5,
+        "userId": 1,
+        "name": "Słonecznik",
+        "area": 15
+      },
+      {
+        "id": 6,
+        "userId": 1,
+        "name": "Sad",
+        "area": 101
+      },
+      {
+        "id": 7,
+        "userId": 1,
+        "name": "Słoneczna Polana",
+        "area": 112
+      },
+      {
+        "id": 8,
+        "userId": 1,
+        "name": "Nad Strumykiem",
+        "area": 113
+      },
+      {
+        "id": 10,
+        "userId": 1,
+        "name": "Pańszczyzna",
+        "area": 12
+      },
+      {
+        "id": 12,
+        "userId": 1,
+        "name": "Moje Pole 4",
+        "area": 123
+      },
+      {
+        "userId": 1,
+        "name": "Moje Pole 5",
+        "area": 132,
+        "id": 13
+      }
+    ]
+  }
+}

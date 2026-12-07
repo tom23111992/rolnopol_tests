@@ -1,0 +1,23 @@
+{
+  "status": 201,
+  "durationMs": 4605,
+  "body": {
+    "success": true,
+    "timestamp": "2026-12-07T10:49:29.439Z",
+    "data": {
+      "user": {
+        "displayedName": "E2E buyer 9d4ab7b5",
+        "email": "e2e.buyer.9d4ab7b5@rolnopol.test",
+        "isActive": true,
+        "lastLogin": null,
+        "id": 23
+      },
+      "token": "***",
+      "expiration": {
+        "hours": 24
+      },
+      "loginTime": "2026-12-07T10:49:29.439Z"
+    },
+    "message": "User registered successfully"
+  }
+}

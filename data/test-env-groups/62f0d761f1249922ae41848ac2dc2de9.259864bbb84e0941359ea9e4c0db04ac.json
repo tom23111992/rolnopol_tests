@@ -1,0 +1,1 @@
+{"id":"62f0d761f1249922ae41848ac2dc2de9.259864bbb84e0941359ea9e4c0db04ac","fullName":"api/authorization.spec.ts › Authorization › GET /marketplace/my-offers rejects a forged token","name":"GET /marketplace/my-offers rejects a forged token","status":"passed","testResultsByEnv":{"default":"e6d7d58e40f9ce1c17a664d5f5fde336"}}

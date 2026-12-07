@@ -1,0 +1,15 @@
+{
+  "method": "POST",
+  "url": "http://localhost:3000/api/v1/financial/transactions",
+  "headers": {
+    "Authorization": "***"
+  },
+  "body": {
+    "type": "income",
+    "amount": 1000,
+    "description": "Test top-up",
+    "category": "General",
+    "cardNumber": "***",
+    "cvv": "***"
+  }
+}

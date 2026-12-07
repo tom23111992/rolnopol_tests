@@ -1,0 +1,1 @@
+{"id":"a575b4712a277611cbfcacbe8ec79f80.259864bbb84e0941359ea9e4c0db04ac","fullName":"api/authorization.spec.ts › Authorization › GET /marketplace/my-offers requires a token","name":"GET /marketplace/my-offers requires a token","status":"passed","testResultsByEnv":{"default":"7c28f808fb3fe8e1142135e8d2bc6abe"}}

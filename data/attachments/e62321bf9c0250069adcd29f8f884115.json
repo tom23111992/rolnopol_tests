@@ -1,0 +1,24 @@
+{
+  "status": 200,
+  "durationMs": 1798,
+  "body": {
+    "success": true,
+    "timestamp": "2026-12-07T10:49:31.625Z",
+    "data": {
+      "user": {
+        "displayedName": "E2E farmer df23af15",
+        "email": "e2e.farmer.df23af15@rolnopol.test",
+        "isActive": true,
+        "lastLogin": "2026-12-07T10:49:29.832Z",
+        "id": 19,
+        "updatedAt": "2026-12-07T10:49:29.832Z"
+      },
+      "token": "***",
+      "expiration": {
+        "hours": 24
+      },
+      "loginTime": "2026-12-07T10:49:31.624Z"
+    },
+    "message": "Login successful"
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "status": 201,
+  "durationMs": 32,
+  "body": {
+    "success": true,
+    "timestamp": "2026-12-07T10:49:24.834Z",
+    "data": {
+      "userId": 22,
+      "name": "Field cd2b245d",
+      "area": 7,
+      "id": 42
+    },
+    "message": "field added"
+  }
+}

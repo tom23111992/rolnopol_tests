@@ -1,0 +1,18 @@
+{
+  "status": 200,
+  "durationMs": 6,
+  "body": {
+    "success": true,
+    "timestamp": "2026-12-07T10:49:00.732Z",
+    "data": {
+      "id": 8,
+      "username": "Empty User",
+      "displayedName": "Empty User",
+      "email": "emptyuser@rolnopol.demo.pl",
+      "isActive": true,
+      "createdAt": "2028-01-01T00:00:00.000Z",
+      "updatedAt": "2026-12-07T10:48:57.549Z",
+      "lastLogin": "2026-12-07T10:48:57.549Z"
+    }
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "status": 200,
+  "durationMs": 4044,
+  "body": {
+    "success": true,
+    "timestamp": "2026-12-07T10:49:44.524Z",
+    "data": {
+      "transaction": {
+        "id": 5,
+        "offerId": 31,
+        "sellerId": 22,
+        "buyerId": 23,
+        "itemType": "field",
+        "itemId": 42,
+        "price": 250,
+        "status": "completed",
+        "createdAt": "2026-12-07T10:49:44.508Z"
+      },
+      "message": "Purchase completed successfully"
+    }
+  }
+}

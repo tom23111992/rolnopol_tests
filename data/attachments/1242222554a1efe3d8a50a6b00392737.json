@@ -1,0 +1,15 @@
+{
+  "status": 201,
+  "durationMs": 21,
+  "body": {
+    "success": true,
+    "timestamp": "2026-12-07T10:49:24.858Z",
+    "data": {
+      "userId": 19,
+      "name": "Field 62c10f76",
+      "area": 12,
+      "id": 44
+    },
+    "message": "field added"
+  }
+}

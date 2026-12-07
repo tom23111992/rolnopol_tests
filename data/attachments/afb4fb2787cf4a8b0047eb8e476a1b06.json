@@ -1,0 +1,9 @@
+{
+  "status": 403,
+  "durationMs": 10,
+  "body": {
+    "success": false,
+    "timestamp": "2026-12-07T10:49:00.473Z",
+    "error": "Invalid or expired token"
+  }
+}

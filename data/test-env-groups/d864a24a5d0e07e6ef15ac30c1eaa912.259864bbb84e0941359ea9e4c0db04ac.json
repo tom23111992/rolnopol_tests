@@ -1,0 +1,1 @@
+{"id":"d864a24a5d0e07e6ef15ac30c1eaa912.259864bbb84e0941359ea9e4c0db04ac","fullName":"api/authorization.spec.ts › Authorization › GET /animals requires a token","name":"GET /animals requires a token","status":"passed","testResultsByEnv":{"default":"f794a383a72d2508df3be6683b2cd1bb"}}

@@ -1,0 +1,59 @@
+{
+  "status": 200,
+  "durationMs": 22,
+  "body": {
+    "success": true,
+    "timestamp": "2026-12-07T10:49:00.630Z",
+    "data": [
+      {
+        "id": 1,
+        "userId": 1,
+        "name": "Mike",
+        "surname": "Mayer",
+        "age": 88
+      },
+      {
+        "id": 2,
+        "userId": 1,
+        "name": "Ted",
+        "surname": "Bun",
+        "age": 42
+      },
+      {
+        "userId": 1,
+        "name": "Bruno",
+        "surname": "Sutz",
+        "age": 12,
+        "id": 3
+      },
+      {
+        "userId": 1,
+        "name": "Long",
+        "surname": "Smith",
+        "age": 118,
+        "id": 7
+      },
+      {
+        "userId": 1,
+        "name": "John",
+        "surname": "Doe",
+        "age": 25,
+        "id": 8
+      },
+      {
+        "userId": 1,
+        "name": "Jane",
+        "surname": "Smith",
+        "age": 30,
+        "id": 9
+      },
+      {
+        "userId": 1,
+        "name": "Alice",
+        "surname": "Johnson",
+        "age": 28,
+        "id": 10
+      }
+    ]
+  }
+}

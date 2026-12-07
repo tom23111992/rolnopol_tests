@@ -1,0 +1,5 @@
+GET    /v1/animals                      200     32 ms
+GET    /v1/staff                        200     64 ms
+GET    /v1/fields                       200     71 ms
+GET    /v1/financial/account            200     63 ms
+GET    /v1/marketplace/my-offers        200     63 ms

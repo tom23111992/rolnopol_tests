@@ -1,0 +1,1 @@
+{"id":"a909a852d72b12618a91fe6904a7999e.259864bbb84e0941359ea9e4c0db04ac","fullName":"api/marketplace.spec.ts › Marketplace API › purchase without funds is rejected and the balance stays the same","name":"purchase without funds is rejected and the balance stays the same","status":"passed","testResultsByEnv":{"default":"5a6a1a11c34aac559a659a29f6b1b2c7"}}

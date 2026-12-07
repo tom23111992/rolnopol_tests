@@ -1,0 +1,4 @@
+GET    /v1/users/profile                200     12 ms
+GET    /v1/fields                       200     10 ms
+GET    /v1/animals                      200     19 ms
+GET    /v1/staff                        200     22 ms

@@ -1,0 +1,9 @@
+{
+  "method": "POST",
+  "url": "http://localhost:3000/api/v1/login",
+  "headers": {},
+  "body": {
+    "email": "john.doe@example.com",
+    "password": "***"
+  }
+}

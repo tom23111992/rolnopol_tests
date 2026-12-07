@@ -1,0 +1,18 @@
+{
+  "status": 200,
+  "durationMs": 29,
+  "body": {
+    "success": true,
+    "timestamp": "2026-12-07T10:49:00.726Z",
+    "data": {
+      "id": 1,
+      "username": "demo",
+      "displayedName": "Demo User",
+      "email": "demo@example.com",
+      "isActive": true,
+      "createdAt": "2025-01-01T00:00:00.000Z",
+      "updatedAt": "2026-12-07T10:48:57.547Z",
+      "lastLogin": "2026-12-07T10:48:57.547Z"
+    }
+  }
+}

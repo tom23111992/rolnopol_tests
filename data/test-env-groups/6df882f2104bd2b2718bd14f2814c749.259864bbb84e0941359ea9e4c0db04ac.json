@@ -1,0 +1,1 @@
+{"id":"6df882f2104bd2b2718bd14f2814c749.259864bbb84e0941359ea9e4c0db04ac","fullName":"api/authorization.spec.ts › Authorization › GET /animals rejects a forged token","name":"GET /animals rejects a forged token","status":"passed","testResultsByEnv":{"default":"042435519f49c3b992d30708ac8c2556"}}

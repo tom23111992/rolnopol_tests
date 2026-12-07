@@ -1,0 +1,1 @@
+{"id":"1ee5e9e303143c3f71afe6faefefb564.259864bbb84e0941359ea9e4c0db04ac","fullName":"api/authorization.spec.ts › Authorization › POST /marketplace/buy rejects a forged token","name":"POST /marketplace/buy rejects a forged token","status":"passed","testResultsByEnv":{"default":"d70ef165ce8a25846bfed19c40107485"}}

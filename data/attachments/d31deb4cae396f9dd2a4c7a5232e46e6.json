@@ -1,0 +1,22 @@
+{
+  "status": 201,
+  "durationMs": 2022,
+  "body": {
+    "success": true,
+    "timestamp": "2026-12-07T10:49:26.825Z",
+    "data": {
+      "transaction": {
+        "id": 29,
+        "type": "income",
+        "amount": 750,
+        "description": "Test top-up",
+        "category": "General",
+        "referenceId": null,
+        "timestamp": "2026-12-07T10:49:25.821Z",
+        "balanceBefore": 0,
+        "balanceAfter": 750
+      }
+    },
+    "message": "Transaction added successfully"
+  }
+}

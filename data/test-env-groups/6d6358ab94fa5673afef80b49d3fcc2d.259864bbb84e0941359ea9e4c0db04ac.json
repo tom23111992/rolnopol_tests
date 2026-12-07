@@ -1,0 +1,1 @@
+{"id":"6d6358ab94fa5673afef80b49d3fcc2d.259864bbb84e0941359ea9e4c0db04ac","fullName":"api/authorization.spec.ts › Authorization › regular user › cannot use the admin API with own token","name":"cannot use the admin API with own token","status":"passed","testResultsByEnv":{"default":"cddc00603f8d00dc95e0885daaa4a9dd"}}

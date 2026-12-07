@@ -1,0 +1,26 @@
+{
+  "status": 200,
+  "durationMs": 1011,
+  "body": {
+    "success": true,
+    "timestamp": "2026-12-07T10:49:01.723Z",
+    "data": {
+      "user": {
+        "id": 3,
+        "username": "john_doe",
+        "displayedName": "John Doe",
+        "email": "john.doe@example.com",
+        "isActive": true,
+        "createdAt": "2025-01-01T00:00:00.000Z",
+        "updatedAt": "2026-12-07T10:49:00.720Z",
+        "lastLogin": "2026-12-07T10:49:00.720Z"
+      },
+      "token": "***",
+      "expiration": {
+        "hours": 24
+      },
+      "loginTime": "2026-12-07T10:49:01.723Z"
+    },
+    "message": "Login successful"
+  }
+}

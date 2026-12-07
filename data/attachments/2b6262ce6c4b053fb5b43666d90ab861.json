@@ -1,0 +1,23 @@
+{
+  "status": 200,
+  "durationMs": 21,
+  "body": {
+    "success": true,
+    "timestamp": "2026-12-07T10:49:37.476Z",
+    "data": {
+      "offer": {
+        "id": 31,
+        "sellerId": 22,
+        "itemType": "field",
+        "itemId": 42,
+        "price": 250,
+        "description": "",
+        "status": "active",
+        "createdAt": "2026-12-07T10:49:37.460Z",
+        "updatedAt": "2026-12-07T10:49:37.460Z"
+      },
+      "message": "Offer created successfully"
+    },
+    "message": 201
+  }
+}

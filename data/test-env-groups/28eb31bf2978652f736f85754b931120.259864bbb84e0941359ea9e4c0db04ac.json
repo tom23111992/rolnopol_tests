@@ -1,0 +1,1 @@
+{"id":"28eb31bf2978652f736f85754b931120.259864bbb84e0941359ea9e4c0db04ac","fullName":"api/authorization.spec.ts › Authorization › GET /financial/account requires a token","name":"GET /financial/account requires a token","status":"passed","testResultsByEnv":{"default":"22f4d08303f4b4e049ab2d7166f564ca"}}
