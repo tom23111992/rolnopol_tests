@@ -307,7 +307,7 @@ These are public demo accounts of Rolnopol, so `local.json` is committed.
 | Playwright HTML report of a given run | **Artifacts → `playwright-report`**, unzip, run `npx playwright show-report <folder>` (needed to open the traces) | Playwright's own view and the trace viewer                                                  |
 | Local reports                         | after `npm test`: `npm run report` (Playwright HTML), `npm run report:allure` and open `allure-report/index.html` | your own runs                                                                               |
 
-The page on GitHub Pages always shows the report of the run that finished last, from any branch and environment. It changes about a minute after the run; the browser may keep the previous version for up to 10 minutes (hard refresh: Cmd+Shift+R / Ctrl+F5). The run and branch it comes from are on the **Environment** tab. A run that is cancelled, or stopped because the environment is down, does not change it.
+The page on GitHub Pages always shows the report of the run that finished last, from any branch and environment. It changes about a minute after the run; the browser may keep the previous version for up to 10 minutes (hard refresh: Cmd+Shift+R / Ctrl+F5). The run and branch it comes from are on the **Environments** tab. A run that is cancelled, or stopped because the environment is down, does not change it.
 
 What the Allure report contains:
 
@@ -315,7 +315,7 @@ What the Allure report contains:
 - **Steps**: every test is a list of readable steps, without code lines. A browser step has a full-page screenshot of every open page at its end; the API calls named in the step are nested under it with their `request` and `response`. API tests have one step per call, `METHOD /path`, with the request and response. Passwords, tokens and cookies are masked.
 - **Before hooks**: data prepared through the API before a scenario (created users, fields, top-ups) is shown under _Before Hooks_, not as scenario steps.
 - **Trace**: browser tests have the Playwright trace attached (open it in https://trace.playwright.dev or with `npx playwright show-trace`).
-- **Environment** tab: environment, base and API URLs, browser, Playwright and Node.js versions, and in CI the branch, commit and a link to the run.
+- **Environments** tab: one environment named after `ENV` (e.g. `local`) holding all tests, with its variables: base and API URLs, browser, Playwright and Node.js versions, and in CI the branch, commit and a link to the run. The same values are listed in the metadata on the report's overview.
 - **History and trends**: the results of the last 20 CI runs, as trend charts and as the previous results of each test, which shows since when a test fails and whether it is flaky. Only results are kept for older runs, not their screenshots or requests.
 
 ## Continuous integration
@@ -352,7 +352,7 @@ Where to see the results on GitHub:
 | Artifact `playwright-report`                                 | full HTML report (open `index.html`), JUnit XML                                                                                                                |
 | Artifact `allure-report`                                     | Allure report in one file (open `index.html`): tests grouped by project, steps with screenshots, requests and responses inside them                            |
 | GitHub Pages: https://tom23111992.github.io/rorlnopol_tests/ | the same Allure report of the latest run, opened in the browser without downloading, with the history of the last 20 runs; the link is also in the run summary |
-| Allure → **Environment**                                     | environment, base and API URLs, browser, Playwright and Node.js versions, and in CI the branch, commit and a link to the run                                   |
+| Allure → **Environments**                                    | the environment of the run with its URLs, browser, Playwright and Node.js versions, and in CI the branch, commit and a link to the run                         |
 
 The summary can be produced locally from any JSON report:
 
