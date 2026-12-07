@@ -3,6 +3,7 @@ import { defineConfig } from 'allure';
 
 const RESULTS_DIR = './allure-results';
 const environment = process.env.ENV ?? 'local';
+const forSite = process.env.ALLURE_TARGET === 'site';
 
 const readProperties = (file) =>
   existsSync(file)
@@ -20,8 +21,9 @@ const readProperties = (file) =>
 
 export default defineConfig({
   name: 'Rolnopol tests',
-  output: './allure-report',
-  historyPath: './allure-history/history.jsonl',
+  output: forSite ? './allure-site' : './allure-report',
+  historyPath: forSite ? './allure-history/previous.jsonl' : './allure-history/history.jsonl',
+  appendHistory: !forSite,
   historyLimit: 20,
   environments: {
     default: {
@@ -33,7 +35,7 @@ export default defineConfig({
   plugins: {
     awesome: {
       options: {
-        singleFile: true,
+        singleFile: !forSite,
         reportLanguage: 'en',
         groupBy: ['parentSuite', 'suite', 'subSuite'],
       },
