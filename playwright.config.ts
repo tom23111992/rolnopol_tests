@@ -1,7 +1,7 @@
 import os from 'node:os';
 import { config } from '@config';
 import { defineConfig, devices } from '@playwright/test';
-import { allureReporter } from './src/reporting/reporters';
+import { allureReporter } from '@reporting';
 
 const isCI = !!process.env.CI;
 
