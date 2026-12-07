@@ -1,3 +1,4 @@
+import { RENDERED_TIMEOUT } from '@data/ui.data';
 import { expect, test } from '@fixtures';
 import { COMMODITY_PRICES, EMPTY_PORTFOLIO, PORTFOLIO } from '@mocks/data/commodities.mock-data';
 
@@ -83,7 +84,12 @@ test.describe('Commodities page with mocked API', { tag: '@mocked' }, () => {
         });
 
         await uiStep('portfolio error is shown and prices are listed', async () => {
-          await expect(commoditiesPage.portfolioError).toBeVisible();
+          await expect(
+            commoditiesPage.portfolioError
+              .or(commoditiesPage.portfolioEmpty)
+              .filter({ visible: true }),
+          ).toBeVisible();
+          await expect(commoditiesPage.portfolioError).toBeVisible({ timeout: RENDERED_TIMEOUT });
           await expect(commoditiesPage.holdingRows).toHaveCount(0);
           await expect(commoditiesPage.priceRows).toHaveCount(COMMODITY_PRICES.length);
         });

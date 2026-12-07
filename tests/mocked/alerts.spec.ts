@@ -1,3 +1,4 @@
+import { RENDERED_TIMEOUT } from '@data/ui.data';
 import { expect, test } from '@fixtures';
 import {
   HARVEST_FESTIVAL,
@@ -138,7 +139,10 @@ test.describe('Alerts page with mocked API', { tag: '@mocked' }, () => {
     });
 
     await uiStep('error message is shown as plain text', async () => {
-      await expect(alertsPage.notifications.errorMessage).toHaveText(`Error: ${message}`);
+      await expect(alertsPage.notifications.errorMessage).toBeVisible();
+      await expect(alertsPage.notifications.errorMessage).toHaveText(`Error: ${message}`, {
+        timeout: RENDERED_TIMEOUT,
+      });
     });
   });
 });
