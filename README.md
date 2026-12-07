@@ -324,9 +324,7 @@ Runs on every pull request: ESLint (`npm run lint`), the TypeScript compiler (`n
 
 Runs on every pull request to `main` with the default inputs (except for pull requests that change only documentation), and manually: **Actions → Tests → Run workflow**, where the inputs below can be changed. Pull request runs publish their reports as artifacts but do not change the report on GitHub Pages.
 
-### Dependency updates
-
-Dependabot (`.github/dependabot.yml`) checks npm packages and GitHub Actions weekly and opens grouped pull requests (Playwright, Allure, lint and types, actions), so each update is checked by the lint and test workflows before it is merged. `@types/node` stays on the major version of the Node.js in `.nvmrc`.
+Each run is named after what it tests, so runs are told apart in the **Actions** list: `Tests · qa · main · 3 shards × 4 workers` for a manual run, `Tests · local · PR #7 <title>` for a pull request. A new commit pushed to a pull request cancels the run of the previous commit; manual runs never cancel each other, so the same branch can be tested on several environments at the same time. Only their **Merge reports** jobs wait for each other (concurrency group `allure-pages`), so each one restores the Allure history published by the previous one and no run is lost from it. When a third run finishes while one is waiting, GitHub cancels the waiting one, whose test jobs and their blob reports are still there.
 
 | Input     | Default | Meaning                                                                                                                                                                                                                                                               |
 | --------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -366,6 +364,10 @@ The same run locally, for one shard:
 ```bash
 npx playwright test --project=ui --shard=1/3 --workers=2
 ```
+
+### Dependency updates
+
+Dependabot (`.github/dependabot.yml`) checks npm packages and GitHub Actions weekly and opens grouped pull requests (Playwright, Allure, lint and types, actions), so each update is checked by the lint and test workflows before it is merged. `@types/node` stays on the major version of the Node.js in `.nvmrc`. Major versions of `typescript` are skipped until `typescript-eslint` supports them (its peer range is `<6.1.0` in 8.74); remove the rule once it does.
 
 ## Code quality
 

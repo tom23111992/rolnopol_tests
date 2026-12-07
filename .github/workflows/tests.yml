@@ -1,4 +1,8 @@
 name: Tests
+run-name: >-
+  ${{ github.event_name == 'workflow_dispatch'
+  && format('Tests · {0} · {1} · {2} shards × {3} workers', inputs.env, github.ref_name, inputs.shards, inputs.workers)
+  || format('Tests · local · PR #{0} {1}', github.event.pull_request.number, github.event.pull_request.title) }}
 
 on:
   pull_request:
@@ -25,7 +29,7 @@ on:
         default: '4'
 
 concurrency:
-  group: tests-${{ github.ref }}
+  group: tests-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
   cancel-in-progress: true
 
 permissions:
@@ -186,6 +190,9 @@ jobs:
     if: ${{ !cancelled() && needs.test.result != 'skipped' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    concurrency:
+      group: ${{ github.event_name == 'pull_request' && format('report-{0}', github.run_id) || 'allure-pages' }}
+      cancel-in-progress: false
     permissions:
       contents: write
     env:
