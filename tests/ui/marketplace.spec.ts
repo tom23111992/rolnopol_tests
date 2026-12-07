@@ -1,5 +1,4 @@
 import type { NewField, NewUser } from '@api';
-import { config } from '@config';
 import { buildField } from '@data/factories/farm.factory';
 import {
   INSUFFICIENT_FUNDS_MESSAGE,
@@ -32,8 +31,7 @@ test.describe('Marketplace', { tag: '@e2e' }, () => {
       await uiStep(
         'seller offers an unassigned field for sale',
         async () => {
-          await sellerApp.loginPage.open();
-          await sellerApp.loginPage.loginAs(seller);
+          await sellerApp.loginPage.openAndLoginAs(seller);
           await sellerApp.farmPage.open();
           await expect(sellerApp.farmPage.fieldCard(field.name)).toBeVisible();
           await sellerApp.marketplacePage.open();
@@ -47,14 +45,13 @@ test.describe('Marketplace', { tag: '@e2e' }, () => {
             sellerApp.marketplacePage.notifications.successWith(OFFER_CREATED_MESSAGE),
           ).toBeVisible();
         },
-        { apiCalls: ['POST /v1/marketplace/offers'] },
+        { showApiCalls: ['POST /v1/marketplace/offers'] },
       );
 
       await uiStep(
         'buyer finds the offer and buys the field',
         async () => {
-          await buyerApp.loginPage.open();
-          await buyerApp.loginPage.loginAs(buyer);
+          await buyerApp.loginPage.openAndLoginAs(buyer);
           await buyerApp.marketplacePage.open();
           buyerBalanceBefore = await buyerApp.marketplacePage.readBalance();
           expect(buyerBalanceBefore).toBeGreaterThanOrEqual(buyerFunds);
@@ -69,7 +66,7 @@ test.describe('Marketplace', { tag: '@e2e' }, () => {
             .poll(() => buyerApp.marketplacePage.readBalance())
             .toBe(buyerBalanceBefore - price);
         },
-        { apiCalls: ['POST /v1/marketplace/buy'] },
+        { showApiCalls: ['POST /v1/marketplace/buy'] },
       );
 
       await uiStep('field ownership and balances are updated', async () => {
@@ -85,39 +82,60 @@ test.describe('Marketplace', { tag: '@e2e' }, () => {
     });
   });
 
-  test('purchase is blocked when the user has insufficient funds', async ({
-    loginPage,
-    marketplacePage,
-    financialPage,
-    uiStep,
-  }) => {
-    const offer = marketplacePage.offers.first();
-    let balance = 0;
+  test.describe('without money', () => {
+    test.use({ loggedInAs: 'empty' });
 
-    await uiStep('user logs in and picks an offer above the balance', async () => {
-      await loginPage.open();
-      await loginPage.loginAs(config.users.empty);
-      await marketplacePage.open();
-      balance = await marketplacePage.readBalance();
-      expect(await marketplacePage.readPrice(offer)).toBeGreaterThan(balance);
+    test('purchase is blocked when the user has insufficient funds', async ({
+      marketplacePage,
+      financialPage,
+      uiStep,
+    }) => {
+      const offer = marketplacePage.offers.first();
+      let balance = 0;
+
+      await uiStep('user picks an offer above the balance', async () => {
+        await marketplacePage.open();
+        balance = await marketplacePage.readBalance();
+        expect(await marketplacePage.readPrice(offer)).toBeGreaterThan(balance);
+      });
+
+      await uiStep(
+        'purchase is blocked with an error',
+        async () => {
+          await marketplacePage.buy(offer);
+          await expect(
+            marketplacePage.notifications.errorWith(INSUFFICIENT_FUNDS_MESSAGE),
+          ).toBeVisible({ timeout: PURCHASE_TIMEOUT });
+          await expect.poll(() => marketplacePage.readBalance()).toBe(balance);
+        },
+        { showApiCalls: ['POST /v1/marketplace/buy'] },
+      );
+
+      await uiStep('balance and transaction history are available', async () => {
+        await financialPage.open();
+        await expect(financialPage.currentBalance).toBeVisible();
+        await expect(financialPage.transactions).toBeVisible();
+      });
     });
+  });
 
-    await uiStep(
-      'purchase is blocked with an error',
-      async () => {
-        await marketplacePage.buy(offer);
-        await expect(
-          marketplacePage.notifications.errorWith(INSUFFICIENT_FUNDS_MESSAGE),
-        ).toBeVisible({ timeout: PURCHASE_TIMEOUT });
-        await expect.poll(() => marketplacePage.readBalance()).toBe(balance);
-      },
-      { apiCalls: ['POST /v1/marketplace/buy'] },
-    );
+  test.describe('browsing offers', () => {
+    test.use({ loggedInAs: 'empty' });
 
-    await uiStep('balance and transaction history are available', async () => {
-      await financialPage.open();
-      await expect(financialPage.currentBalance).toBeVisible();
-      await expect(financialPage.transactions).toBeVisible();
+    test('offers are filtered by text', async ({ marketplacePage, uiStep }) => {
+      const animalType = 'horse';
+
+      await uiStep('user opens the marketplace with offers of different items', async () => {
+        await marketplacePage.open();
+        await expect(marketplacePage.offerCard(animalType)).not.toHaveCount(0);
+        await expect(marketplacePage.offers.filter({ hasNotText: animalType })).not.toHaveCount(0);
+      });
+
+      await uiStep(`filter "${animalType}" shows only matching offers`, async () => {
+        await marketplacePage.filterOffers(animalType);
+        await expect(marketplacePage.offers.filter({ hasNotText: animalType })).toHaveCount(0);
+        await expect(marketplacePage.offerCard(animalType)).not.toHaveCount(0);
+      });
     });
   });
 });

@@ -11,7 +11,7 @@ Test automation framework for the [Rolnopol](https://github.com/jaktestowac/roln
 ## Quick start
 
 ```bash
-docker compose up -d --build --wait   # start the application under test
+npm run app:up                        # start the application under test (Docker)
 npm ci                                # install dependencies
 npx playwright install chromium       # install the browser
 npm test                              # run all tests
@@ -74,8 +74,8 @@ Other useful commands:
 
 ```bash
 docker compose ps                 # status (should be "healthy")
-docker compose logs -f rolnopol   # follow application logs
-docker compose down               # stop and remove the container
+npm run app:logs                  # follow application logs (docker compose logs -f rolnopol)
+npm run app:down                  # stop and remove the container (docker compose down)
 ```
 
 The image builds on both `amd64` (e.g. GitHub Actions runners) and `arm64` (e.g. Apple Silicon Macs).
@@ -139,17 +139,19 @@ npx playwright install chromium # install the browser used by UI tests
 
 ## Test suites
 
-| Project  | File                               | What it tests                                                                                                                                                   |
-| -------- | ---------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `ui`     | `tests/ui/farm-setup.spec.ts`      | register → log in → add field → add cows, goats and sheep to the field → add two staff members and assign them → farm overview lists everything                 |
-| `ui`     | `tests/ui/marketplace.spec.ts`     | seller offers a field, buyer buys it, ownership and both balances change; purchase blocked with "Insufficient funds", balance unchanged, finance page available |
-| `api`    | `tests/api/user-data.spec.ts`      | profile for every role; data of the logged-in user only; balance equals the sum of transactions; empty account; each worker on its own account                  |
-| `api`    | `tests/api/marketplace.spec.ts`    | purchase without funds rejected, balance and history unchanged; users do not see their own offers, others do                                                    |
-| `api`    | `tests/api/authorization.spec.ts`  | protected endpoints without a token and with a forged token; user token rejected by the admin API; admin sees all accounts                                      |
-| `mocked` | `tests/mocked/alerts.spec.ts`      | alerts rendered from the API, filters, empty state, celebration banner behind a feature flag, 5 kinds of invalid responses, HTML in error messages (known bug)  |
-| `mocked` | `tests/mocked/commodities.spec.ts` | for `withData` and `empty` users: prices and portfolio; error, empty and malformed responses (one known bug)                                                    |
+| Project  | File                               | What it tests                                                                                                                                                                            |
+| -------- | ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ui`     | `tests/ui/farm-setup.spec.ts`      | register → log in → add field → add cows, goats and sheep to the field → add two staff members and assign them → farm overview lists everything                                          |
+| `ui`     | `tests/ui/marketplace.spec.ts`     | seller offers a field, buyer buys it, ownership and both balances change; purchase blocked with "Insufficient funds", balance unchanged, finance page available; offers filtered by text |
+| `ui`     | `tests/ui/farm.spec.ts`            | fields created through the API are listed on the farm page                                                                                                                               |
+| `ui`     | `tests/ui/financial.spec.ts`       | income added through the API is the latest transaction and sets the balance; history filtered by transaction type                                                                        |
+| `api`    | `tests/api/user-data.spec.ts`      | profile for every role; data of the logged-in user only; balance equals the sum of transactions; empty account; each worker on its own account                                           |
+| `api`    | `tests/api/marketplace.spec.ts`    | purchase without funds rejected, balance and history unchanged; users do not see their own offers, others do                                                                             |
+| `api`    | `tests/api/authorization.spec.ts`  | protected endpoints without a token and with a forged token; user token rejected by the admin API; admin sees all accounts                                                               |
+| `mocked` | `tests/mocked/alerts.spec.ts`      | alerts rendered from the API, filters, empty state, celebration banner behind a feature flag, 5 kinds of invalid responses, HTML in error messages (known bug)                           |
+| `mocked` | `tests/mocked/commodities.spec.ts` | for `withData` and `empty` users: prices and portfolio; error, empty and malformed responses (one known bug)                                                                             |
 
-The UI scenarios are the three listed in the application's documentation (`/docs.html#e2e-scenarios`). API tests fail when any call is slower than `apiResponseBudgetMs` (500 ms locally); the whole `api` project runs in a few seconds. Details: [Architecture](./docs/ARCHITECTURE.md).
+The first three UI scenarios are the ones listed in the application's documentation (`/docs.html#e2e-scenarios`); the farm, financial and offer filter tests prepare their data through the API and check it in the UI. API tests fail when any call is slower than `apiResponseBudgetMs` (500 ms locally); the whole `api` project runs in a few seconds. Details: [Architecture](./docs/ARCHITECTURE.md).
 
 ## Running tests
 
@@ -157,6 +159,9 @@ Start the application first (see [above](#with-docker-recommended)), then:
 
 | Command                 | What it runs                                                                                                   |
 | ----------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `npm run app:up`        | starts the application under test in Docker and waits until it is healthy                                      |
+| `npm run app:down`      | stops and removes the application container                                                                    |
+| `npm run app:logs`      | follows the application logs                                                                                   |
 | `npm test`              | all projects                                                                                                   |
 | `npm run test:api`      | project `api`: REST API tests                                                                                  |
 | `npm run test:ui`       | project `ui`: end-to-end UI tests (Chromium)                                                                   |
@@ -254,6 +259,12 @@ The setup is ready for further environments; adding one requires no code changes
 
 Placeholder values are read from the shell, from CI secrets, or from `.env` / `.env.<name>` files (git-ignored). A missing variable stops the run with `Missing environment variable "QA_ADMIN_PASSWORD" required by src/config/envs/qa.json.`
 
+To run the environment in the `Tests` workflow:
+
+1. Add its name to the `env` options in `.github/workflows/tests.yml`.
+2. Add a repository secret `ENV_FILE_<NAME>` (e.g. `ENV_FILE_QA`) with the content of its `.env.<name>` file, one `VARIABLE=value` per line. Every job writes it to `.env.<name>`, where the configuration reads it, also inside the Playwright container.
+3. The environment must already be running and reachable from GitHub's runners: for any `env` other than `local` the workflow skips **Start application under test** and the tests go to the URLs from `src/config/envs/<name>.json`. The seeded accounts of the roles (`withData`, `empty`, `pool`, `admin`) must exist there.
+
 ### Test accounts
 
 Tests use the accounts that ship with Rolnopol's seed data; tests choose one with `test.use({ apiAs: role })` (API) or `test.use({ loggedInAs: role })` (browser), where the role is `withData`, `empty` or `worker`, and the report shows the account each test used. New accounts are created only where a scenario needs them: registration is the scenario itself, and the marketplace sale needs two users with a known state. They are deleted after the test, so the application's data does not grow with every run. Every environment defines the same **roles**, so a test asks for a role, not for a specific email:
@@ -265,7 +276,7 @@ Tests use the accounts that ship with Rolnopol's seed data; tests choose one wit
 | `users.pool`     | scenarios that modify data                  | all other usable seeded accounts |
 | `admin`          | admin API (`adminApi` fixture)              | `superadmin`                     |
 
-**Parallel execution:** each Playwright worker gets its own account from `users.pool`, and the number of workers is capped at the pool size. Tests that change data never touch the same account at the same time.
+**Parallel execution:** each Playwright worker gets its own account from `users.pool`, and the number of workers is capped at the pool size. Tests that change data never touch the same account at the same time. Rolnopol keeps one session per user, so `withData` and `empty`, used by many workers at once, are logged in only once per run by a global setup and every test reuses that session (see [Shared sessions](docs/ARCHITECTURE.md#shared-sessions)).
 
 The accounts in `src/config/envs/local.json` are not typed in by hand. `npm run users:sync` downloads them from Rolnopol's seed data (`data/database-base-state.json`, the state the application is reset to) at the revision the Docker image is built from (`ROLNOPOL_REF` in `docker-compose.yml`). Inactive accounts and accounts marked as `protected` in Rolnopol (login rejected by design) are skipped. Run it again after changing `ROLNOPOL_REF`:
 
@@ -279,33 +290,36 @@ These are public demo accounts of Rolnopol, so `local.json` is committed.
 
 ### Lint (`lint.yml`)
 
-Runs ESLint on every pull request.
+Runs on every pull request: ESLint (`npm run lint`), the TypeScript compiler (`npm run typecheck`) and Prettier (`npm run format:check`), the same checks as the pre-commit hook, for the whole repository.
 
 ### Tests (`tests.yml`)
 
 Started manually: **Actions → Tests → Run workflow** (available once the workflow is on the default branch).
 
-| Input     | Default | Meaning                                                      |
-| --------- | ------- | ------------------------------------------------------------ |
-| `env`     | `local` | environment (`ENV`); for now only `local` is available       |
-| `shards`  | `3`     | runners per Playwright project with more than 5 tests (1–10) |
-| `workers` | `2`     | Playwright workers on each runner                            |
+| Input     | Default | Meaning                                                                                                                                                                                                                                              |
+| --------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `env`     | `local` | environment (`ENV`), i.e. `src/config/envs/<env>.json`; `local` starts the application in each job, any other env is an already running environment (see [Adding an environment](#adding-an-environment-dev-qa-)); for now only `local` is available |
+| `shards`  | `3`     | runners for `ui` and `mocked` when the project has more than 20 tests (1–10)                                                                                                                                                                         |
+| `workers` | `4`     | Playwright workers on each runner: a number, or `auto` for one per CPU core of the runner (at most the size of `users.pool`)                                                                                                                         |
 
 How it runs:
 
-1. **Prepare matrix** validates the inputs, counts the tests of each project (`playwright test --list`) and builds the list of shards. A project with at most 5 tests (`MAX_TESTS_WITHOUT_SHARDING`) runs on one runner; a bigger one is split into `shards` runners, but never more runners than it has tests. The split is written to the run summary.
-2. **Test** runs a matrix of `project × shard`, e.g. with the defaults and the current tests 7 jobs (`api` × 3, `ui` × 1, `mocked` × 3) run at the same time. Each job starts its own copy of the application (`docker compose up`), runs `playwright test --project=<project> --shard=<n>/<total> --workers=<workers>` and uploads a blob report. Every job has its own application instance, so jobs never share data.
-3. **Merge reports** combines all blob reports (`playwright.merge.config.ts`) into one HTML report and one JUnit file, published as the `playwright-report` artifact, builds the Allure report, published as the `allure-report` artifact (both kept 14 days), and writes the test summary.
+1. **Prepare matrix** validates the inputs, counts the tests of each project (`playwright test --list`) and builds the list of jobs: one job per project, so `api`, `ui` and `mocked` are reported and rerun separately. Only the browser projects listed in `SHARDED_PROJECTS` (`ui`, `mocked`) are split further, and only when they have more than 20 tests (`MAX_TESTS_WITHOUT_SHARDING`): into `shards` runners, but never more runners than tests. Each job costs about 40 s of setup (application image, `npm ci`, Playwright image), more than most projects need for their tests, hence the high threshold. With the current 50 tests nothing is split and 3 jobs run. The split is written to the run summary.
+2. **Test** runs one job per project or shard, all at the same time. Each job prints the runner's CPU cores and memory to the run summary, starts its own copy of the application (`docker compose up`, only for `env: local`; any other environment is already running and is only tested), runs `playwright test --project=<project> --shard=<n>/<total>` and uploads a blob report. Separate GitHub runners cannot reach one application instance, so each shard of a split project starts its own. Browser projects run inside the official Playwright image (`mcr.microsoft.com/playwright:v<version>-noble`, the version taken from `@playwright/test`), which already contains Chromium and its system libraries; the image is pulled while the application image is being built, so no browser installation step is needed. `api` runs directly on the runner. Every job has its own application instance, so jobs never share data.
+3. **Merge reports** combines all blob reports (`playwright.merge.config.ts`) into one HTML report and one JUnit file, published as the `playwright-report` artifact, builds the Allure report, published as the `allure-report` artifact (both kept 14 days) and on GitHub Pages, and writes the test summary. The Pages site holds only the report of the latest run, from any branch: the job force-pushes it to the `gh-pages` branch as a single commit, so the branch does not grow with every run (the report is about 60 MB).
+
+**Why 4 workers.** A worker is one Playwright process running one test at a time. GitHub's standard hosted runners for public repositories have 4 CPU cores and 16 GB of memory, so 4 workers use the whole runner, where the old value of 2 left half of it idle. GitHub does not guarantee this: private repositories get 2 cores, and on such a runner 4 workers compete for the CPU. The **Runner resources** step shows the cores each job actually had; with `workers: auto` Playwright uses `os.availableParallelism()`, so the number follows whatever runner the job gets. The cap at the size of `users.pool` (12 accounts) keeps every worker on its own account.
 
 Where to see the results on GitHub:
 
-| Place                                  | What it shows                                                                                                                                                |
-| -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Run page → **Summary**                 | totals (passed / failed / flaky / skipped, wall time), a table per project, failed and flaky tests first, every test with its duration, retries and location |
-| Log of a test job → step **Run tests** | each test of that shard with ✓ / ✘ and its duration (`list` reporter)                                                                                        |
-| Run page → **Annotations**             | failed tests with the error message and file/line (`github` reporter)                                                                                        |
-| Artifact `playwright-report`           | full HTML report (open `index.html`), JUnit XML                                                                                                              |
-| Artifact `allure-report`               | Allure report in one file (open `index.html`): tests grouped by project, steps with screenshots, requests and responses inside them                          |
+| Place                                                        | What it shows                                                                                                                                                |
+| ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Run page → **Summary**                                       | totals (passed / failed / flaky / skipped, wall time), a table per project, failed and flaky tests first, every test with its duration, retries and location |
+| Log of a test job → step **Run tests**                       | each test of that shard with ✓ / ✘ and its duration (`list` reporter)                                                                                        |
+| Run page → **Annotations**                                   | failed tests with the error message and file/line (`github` reporter)                                                                                        |
+| Artifact `playwright-report`                                 | full HTML report (open `index.html`), JUnit XML                                                                                                              |
+| Artifact `allure-report`                                     | Allure report in one file (open `index.html`): tests grouped by project, steps with screenshots, requests and responses inside them                          |
+| GitHub Pages: https://tom23111992.github.io/rorlnopol_tests/ | the same Allure report of the latest run, opened in the browser without downloading; the link is also in the run summary                                     |
 
 The summary can be produced locally from any JSON report:
 

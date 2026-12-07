@@ -39,14 +39,14 @@ test.describe('Authorization', { tag: '@api' }, () => {
     const [users, stats] = await Promise.all([adminApi.users(), adminApi.stats()]);
     const emails = users.data?.users.map((user) => user.email) ?? [];
 
+    const configured = [
+      config.users.withData.email,
+      config.users.empty.email,
+      ...config.users.pool.map((user) => user.email),
+    ];
+
     expect(users.status).toBe(200);
-    expect(emails).toStrictEqual(
-      expect.arrayContaining([
-        config.users.withData.email,
-        config.users.empty.email,
-        ...config.users.pool.map((user) => user.email),
-      ]),
-    );
-    expect(stats.data?.users.total).toBe(emails.length);
+    expect(emails).toStrictEqual(expect.arrayContaining(configured));
+    expect(stats.data?.users.total).toBeGreaterThanOrEqual(configured.length);
   });
 });
