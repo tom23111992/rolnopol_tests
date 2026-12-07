@@ -53,6 +53,7 @@ How the framework is built and why. For running the tests see the [README](../RE
 │   │   └── clients/                # auth, users, fields, financial, user session, admin
 │   ├── config/
 │   │   ├── envs/local.json         # one JSON file per environment, selected with ENV
+│   │   ├── envs/qa.json            # sample shared environment with made-up data, always down
 │   │   ├── env.schema.ts           # schema of an environment file
 │   │   └── index.ts                # loads, resolves and validates the selected environment
 │   ├── data/
@@ -80,12 +81,13 @@ How the framework is built and why. For running the tests see the [README](../RE
 │       ├── reporters.ts            # Allure reporter settings shared by both configs
 │       └── global-setup.ts         # clears old Allure results before a run
 ├── tests/
+│   ├── environment/                # Playwright project "environment": healthcheck, run before the others
 │   ├── api/                        # Playwright project "api"
 │   ├── ui/                         # Playwright project "ui"
 │   └── mocked/                     # Playwright project "mocked"
 ├── playwright.config.ts
 ├── playwright.merge.config.ts      # reporters for merging CI shards
-├── allurerc.mjs                    # Allure report: single file, grouped by project
+├── allurerc.mjs                    # Allure report: single file, grouped by project, history of 20 runs
 ├── eslint.config.mjs
 ├── tsconfig.json
 └── .env.example
@@ -133,7 +135,7 @@ The fixtures are split by responsibility and merged with `mergeTests` in `src/fi
 
 ### Shared sessions
 
-Rolnopol keeps one session per user: a new login invalidates the previous token of that user. Many tests use the seeded `withData` and `empty` accounts at the same time, in the API, the `ui` and the `mocked` projects, so a test logging in on its own would log out a test running in another worker. The second global setup (`src/fixtures/shared-sessions.ts`) therefore logs in to both accounts once per run and passes the token and cookies to the workers in an environment variable; `apiFor`, `userApi` and `loggedInAs` use them instead of logging in. No test logs in to these accounts through the form or `POST /login`. `worker` accounts belong to one worker at a time, and accounts created by a test to that test, so they log in normally (the UI login is covered on such accounts). The admin API allows several sessions, so `adminApi` logs in per test.
+Rolnopol keeps one session per user: a new login invalidates the previous token of that user. Many tests use the seeded `withData` and `empty` accounts at the same time, in the API, the `ui` and the `mocked` projects, so a test logging in on its own would log out a test running in another worker. The second global setup (`src/fixtures/shared-sessions.ts`) therefore logs in to both accounts once per run and passes the token and cookies to the workers in an environment variable; `apiFor`, `userApi` and `loggedInAs` use them instead of logging in. No test logs in to these accounts through the form or `POST /login`. `worker` accounts belong to one worker at a time, and accounts created by a test to that test, so they log in normally (the UI login is covered on such accounts). The admin API allows several sessions, so `adminApi` logs in per test. When the environment does not answer, the global setup does not stop the run: it keeps the error and returns it to a test that asks for the session, so the run ends with the message of the environment check.
 
 Tests never get in each other's way, also when they use the same account at the same time: a test that needs data creates it itself (`createUser` with fields or a balance) and the data is deleted after the test, and a test checks only its own data, never the state of the whole application (e.g. the admin test checks that the configured accounts are listed, not that the user count matches). The seeded `withData` and `empty` accounts are read-only: no test writes to them, so the tests that rely on their seeded state (an empty account with balance 0 for the insufficient funds scenarios, the transactions of `withData`) can run next to each other.
 
@@ -274,15 +276,20 @@ The report has to show, inside each step, the screenshot taken at its end and th
 
 Allure shows attachments inside the step they were added in, so the screenshots, requests and responses are attached with `attachment()` from `allure-js-commons`; the Playwright HTML report still receives them as ordinary attachments. Both reports are built: the HTML report keeps Playwright's own view and its Trace Viewer, and in CI each is published as an artifact, `playwright-report` and `allure-report`.
 
-| Where                          | Reporter                                                                                                               | Content                                                                                                                                   |
-| ------------------------------ | ---------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| local run                      | `list`, `html`, `allure-playwright`                                                                                    | console progress, HTML report, Allure results (`npm run report:allure` builds the Allure report)                                          |
-| CI test job                    | `list`, `github`, `blob`                                                                                               | per-test lines in the log, annotations on failures, blob for merging                                                                      |
-| CI merge job                   | `html`, `junit`, `json`, `allure-playwright` (`playwright.merge.config.ts`) + `allure generate` + `test-summary.mts`   | one HTML report, one Allure report and one JUnit file for all shards, Markdown summary on the run page                                    |
-| API tests                      | steps `METHOD /path` with `request` / `response`, attachment `api-timings`                                             | every API call with its request, response, status and duration                                                                            |
-| browser tests (`ui`, `mocked`) | each `uiStep`: screenshots and the API calls named in `showApiCalls`; `trace: 'on'`                                    | the state of every page after each step, chosen requests and responses; a trace with console, network and DOM snapshots of the whole test |
-| Allure report                  | steps without code lines and without Playwright actions (`detail: false`), tree grouped by project → file → `describe` | attachments open inside their step; set up in `src/reporters.ts` and `allurerc.mjs`                                                       |
-| all tests                      | annotation `logged in as`                                                                                              | role and account each test logged in as                                                                                                   |
+| Where                          | Reporter                                                                                                                                                                                                                                                    | Content                                                                                                                                   |
+| ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| local run                      | `list`, `html`, `allure-playwright`                                                                                                                                                                                                                         | console progress, HTML report, Allure results (`npm run report:allure` builds the Allure report)                                          |
+| CI test job                    | `list`, `github`, `blob`                                                                                                                                                                                                                                    | per-test lines in the log, annotations on failures, blob for merging                                                                      |
+| CI merge job                   | `html`, `junit`, `json`, `allure-playwright` (`playwright.merge.config.ts`) + `allure generate` + `test-summary.mts`                                                                                                                                        | one HTML report, one Allure report and one JUnit file for all shards, Markdown summary on the run page                                    |
+| API tests                      | steps `METHOD /path` with `request` / `response`, attachment `api-timings`                                                                                                                                                                                  | every API call with its request, response, status and duration                                                                            |
+| browser tests (`ui`, `mocked`) | each `uiStep`: screenshots and the API calls named in `showApiCalls`; `trace: 'on'`                                                                                                                                                                         | the state of every page after each step, chosen requests and responses; a trace with console, network and DOM snapshots of the whole test |
+| Allure report                  | steps without code lines and without Playwright actions (`detail: false`), tree grouped by project → file → `describe`; **Environment** tab from `environmentInfo` in `src/reporting/reporters.ts`; history and trends from `historyPath` in `allurerc.mjs` | attachments open inside their step; set up in `src/reporting/reporters.ts` and `allurerc.mjs`                                             |
+| all tests                      | annotation `logged in as`                                                                                                                                                                                                                                   | role and account each test logged in as                                                                                                   |
+
+### Environment tab and history
+
+- `allure-playwright` writes `environment.properties` from its `environmentInfo` option; Allure shows it in the **Environment** tab: the environment name and URLs from the loaded `src/config/envs/<env>.json`, the browser, the Playwright and Node.js versions, and in CI the branch, the commit and a link to the run (`Run: local` for a local run). The values are read where the report is produced, so in CI they come from the merge job, which loads the same environment.
+- `historyPath` makes `allure generate` append each run to `allure-history/history.jsonl` (at most `historyLimit`, 20 runs) and show trends and the previous results of every test. In CI the file is restored from and published to the `gh-pages` branch together with the report.
 
 ## Code quality rules
 
