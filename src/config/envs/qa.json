@@ -1,0 +1,16 @@
+{
+  "baseUrl": "https://qa.rolnopol.example",
+  "apiUrl": "https://qa.rolnopol.example/api",
+  "apiResponseBudgetMs": 1500,
+  "users": {
+    "withData": { "email": "farmer.data@qa.rolnopol.example", "password": "example-only-password" },
+    "empty": { "email": "farmer.empty@qa.rolnopol.example", "password": "example-only-password" },
+    "pool": [
+      { "email": "worker1@qa.rolnopol.example", "password": "example-only-password" },
+      { "email": "worker2@qa.rolnopol.example", "password": "example-only-password" },
+      { "email": "worker3@qa.rolnopol.example", "password": "example-only-password" },
+      { "email": "worker4@qa.rolnopol.example", "password": "example-only-password" }
+    ]
+  },
+  "admin": { "username": "qa-admin", "password": "example-only-password" }
+}

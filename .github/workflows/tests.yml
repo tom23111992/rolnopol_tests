@@ -8,6 +8,7 @@ on:
         type: choice
         options:
           - local
+          - qa
         default: local
       shards:
         description: Runners per project (1-10)
@@ -74,12 +75,28 @@ jobs:
 
       - run: npm ci
 
+      - name: Check environment
+        if: inputs.env != 'local'
+        run: |
+          if FORCE_COLOR=0 npx playwright test --project=environment --reporter=list | tee "$RUNNER_TEMP/environment-check.log"; then
+            echo "Environment \`$ENV\` is up." >> "$GITHUB_STEP_SUMMARY"
+          else
+            reason=$(grep -m 2 -E 'is down:|Received:' "$RUNNER_TEMP/environment-check.log" | sed 's/^ *//' | paste -sd ' ' - || true)
+            {
+              echo "## :x: Environment \`$ENV\` is down"
+              echo
+              echo "No tests were started. ${reason:-The configuration or the healthcheck failed, see the log of the Check environment step.}"
+            } >> "$GITHUB_STEP_SUMMARY"
+            echo "::error title=Environment $ENV is down::${reason:-see the Check environment step}"
+            exit 1
+          fi
+
       - id: matrix
         name: Split projects into jobs
         run: |
           include='[]'
           for project in api ui mocked; do
-            tests=$(npx playwright test --list --project="$project" 2>/dev/null \
+            tests=$(npx playwright test --list --no-deps --project="$project" 2>/dev/null \
               | sed -n 's/^Total: \([0-9]*\) tests\{0,1\} in .*/\1/p' || true)
             tests=${tests:-0}
             if [[ " $SHARDED_PROJECTS " == *" $project "* ]] && (( tests > MAX_TESTS_WITHOUT_SHARDING )); then
@@ -154,7 +171,7 @@ jobs:
 
       - name: Run tests
         run: |
-          args=(--project="$PROJECT" --shard="$SHARD" --reporter=list,github,blob --pass-with-no-tests)
+          args=(--project="$PROJECT" --no-deps --shard="$SHARD" --reporter=list,github,blob --pass-with-no-tests)
           if [[ "$WORKERS" != auto ]]; then
             args+=(--workers="$WORKERS")
           fi
@@ -182,15 +199,27 @@ jobs:
   report:
     name: Merge reports
     needs: test
-    if: ${{ !cancelled() }}
+    if: ${{ !cancelled() && needs.test.result != 'skipped' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
       contents: write
     env:
+      ENV: ${{ inputs.env }}
       HUSKY: '0'
     steps:
       - uses: actions/checkout@v7
+
+      - name: Environment secrets
+        if: inputs.env != 'local'
+        env:
+          ENV_FILE: ${{ secrets[format('ENV_FILE_{0}', inputs.env)] }}
+        run: |
+          if [[ -n "$ENV_FILE" ]]; then
+            printf '%s\n' "$ENV_FILE" > ".env.$ENV"
+          else
+            echo "::notice::No secret ENV_FILE_${ENV^^}; src/config/envs/$ENV.json is used without a .env.$ENV file"
+          fi
 
       - uses: actions/setup-node@v7
         with:
@@ -207,6 +236,15 @@ jobs:
 
       - name: Merge reports
         run: npx playwright merge-reports --config=playwright.merge.config.ts ./all-blob-reports
+
+      - name: Restore Allure history
+        run: |
+          mkdir -p allure-history
+          if git fetch --quiet --depth 1 origin gh-pages; then
+            git show FETCH_HEAD:history/history.jsonl > allure-history/history.jsonl 2>/dev/null \
+              || rm -f allure-history/history.jsonl
+          fi
+          echo "Previous runs in the Allure history: $(cat allure-history/history.jsonl 2>/dev/null | wc -l)"
 
       - name: Allure report
         run: npx allure generate allure-results
@@ -234,6 +272,8 @@ jobs:
         run: |
           site=$(mktemp -d)
           cp allure-report/index.html "$site/index.html"
+          mkdir "$site/history"
+          cp allure-history/history.jsonl "$site/history/history.jsonl"
           touch "$site/.nojekyll"
           cd "$site"
           git init --quiet --initial-branch gh-pages

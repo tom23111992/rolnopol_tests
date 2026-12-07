@@ -25,17 +25,25 @@ export default defineConfig({
   },
   projects: [
     {
+      name: 'environment',
+      testDir: './tests/environment',
+      retries: 0,
+    },
+    {
       name: 'api',
       testDir: './tests/api',
+      dependencies: ['environment'],
     },
     {
       name: 'ui',
       testDir: './tests/ui',
+      dependencies: ['environment'],
       use: { ...devices['Desktop Chrome'], trace: 'on' },
     },
     {
       name: 'mocked',
       testDir: './tests/mocked',
+      dependencies: ['environment'],
       use: { ...devices['Desktop Chrome'], trace: 'on' },
     },
   ],
