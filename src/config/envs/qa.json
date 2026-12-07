@@ -1,6 +1,5 @@
 {
   "baseUrl": "https://qa.rolnopol.example",
-  "apiUrl": "https://qa.rolnopol.example/api",
   "apiResponseBudgetMs": 1500,
   "users": {
     "withData": { "email": "farmer.data@qa.rolnopol.example", "password": "example-only-password" },

@@ -12,7 +12,6 @@ export const adminCredentialsSchema = z.object({
 
 export const envSchema = z.object({
   baseUrl: z.url(),
-  apiUrl: z.url(),
   apiResponseBudgetMs: z.number().int().positive(),
   syntheticToken: z.string().min(1).optional(),
   users: z.object({
@@ -25,4 +24,4 @@ export const envSchema = z.object({
 
 export type UserCredentials = z.infer<typeof userCredentialsSchema>;
 export type AdminCredentials = z.infer<typeof adminCredentialsSchema>;
-export type EnvConfig = z.infer<typeof envSchema> & { name: string };
+export type EnvConfig = z.infer<typeof envSchema> & { name: string; apiUrl: string };

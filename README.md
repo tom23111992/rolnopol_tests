@@ -154,7 +154,7 @@ npx playwright install chromium # install the browser used by UI tests
 | `api`         | `tests/api/authorization.spec.ts`       | protected endpoints without a token and with a forged token; user token rejected by the admin API; admin sees all accounts                                                               |
 | `mocked`      | `tests/mocked/alerts.spec.ts`           | alerts rendered from the API, filters, empty state, celebration banner behind a feature flag, 5 kinds of invalid responses, HTML in error messages (known bug)                           |
 | `mocked`      | `tests/mocked/commodities.spec.ts`      | for `withData` and `empty` users: prices and portfolio; error, empty and malformed responses (one known bug)                                                                             |
-| `environment` | `tests/environment/healthcheck.spec.ts` | the selected environment answers `GET <apiUrl>/v1/healthcheck` with 200; `api`, `ui` and `mocked` depend on it, so when it fails they do not run                                         |
+| `environment` | `tests/environment/healthcheck.spec.ts` | the selected environment answers `GET <baseUrl>/api/v1/healthcheck` with 200; `api`, `ui` and `mocked` depend on it, so when it fails they do not run                                    |
 
 The first three UI scenarios are the ones listed in the application's documentation (`/docs.html#e2e-scenarios`); the farm, financial and offer filter tests prepare their data through the API and check it in the UI. API tests fail when any call is slower than `apiResponseBudgetMs` (500 ms locally); the whole `api` project runs in a few seconds.
 
@@ -195,7 +195,6 @@ Every environment is a single JSON file in [`src/config/envs/`](./src/config/env
 ```json
 {
   "baseUrl": "http://localhost:3000",
-  "apiUrl": "http://localhost:3000/api",
   "apiResponseBudgetMs": 500,
   "syntheticToken": "rolnopol-local-synthetic-token",
   "users": {
@@ -207,14 +206,13 @@ Every environment is a single JSON file in [`src/config/envs/`](./src/config/env
 }
 ```
 
-| Key                   | Meaning                                                              |
-| --------------------- | -------------------------------------------------------------------- |
-| `baseUrl`             | URL of the web UI                                                    |
-| `apiUrl`              | URL of the REST API                                                  |
-| `apiResponseBudgetMs` | the longest accepted response time of an API call in API tests       |
-| `syntheticToken`      | optional; sent as `X-Synthetic-Token` with every request (see below) |
-| `users`               | test accounts by role (see [Test accounts](#test-accounts))          |
-| `admin`               | administrator account                                                |
+| Key                   | Meaning                                                                                                              |
+| --------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `baseUrl`             | URL of the application; the REST API is always at `<baseUrl>/api`, so the configuration derives it (`config.apiUrl`) |
+| `apiResponseBudgetMs` | the longest accepted response time of an API call in API tests                                                       |
+| `syntheticToken`      | optional; sent as `X-Synthetic-Token` with every request (see below)                                                 |
+| `users`               | test accounts by role (see [Test accounts](#test-accounts))                                                          |
+| `admin`               | administrator account                                                                                                |
 
 The file is validated when tests start. A missing key or a wrong value (e.g. an invalid URL or email) stops the run with a message that names the file and the field.
 
@@ -244,11 +242,10 @@ To try the sample `qa` environment:
 ENV=qa npm run test:api   # environment check fails, 24 tests did not run
 ```
 
-Two optional variables override URLs of any environment without editing its file:
+The optional `BASE_URL` variable overrides the address of any environment without editing its file (the API follows it at `<BASE_URL>/api`):
 
 ```bash
-BASE_URL=http://localhost:3001 npm test   # also sets apiUrl to <BASE_URL>/api
-API_URL=http://localhost:3001/api npm test
+BASE_URL=http://localhost:3001 npm test
 ```
 
 ### Adding an environment (dev, qa, ...)
@@ -264,7 +261,6 @@ The setup is ready for further environments; adding one requires no code changes
 ```json
 {
   "baseUrl": "https://qa.rolnopol.example",
-  "apiUrl": "https://qa.rolnopol.example/api",
   "apiResponseBudgetMs": 1000,
   "admin": { "username": "qa-admin", "password": "${QA_ADMIN_PASSWORD}" }
 }
