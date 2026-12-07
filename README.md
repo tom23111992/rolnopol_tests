@@ -8,6 +8,8 @@ Test automation framework for the [Rolnopol](https://github.com/jaktestowac/roln
 | [Architecture](./docs/ARCHITECTURE.md)                               | technologies, project structure, layers, fixtures, test design, test data, reporting |
 | [Assumptions and limitations](./docs/ASSUMPTIONS-AND-LIMITATIONS.md) | what the framework assumes, where it stops, application bugs found by the tests      |
 
+**Latest test report:** https://tom23111992.github.io/rorlnopol_tests/ (Allure report of the latest run of the `Tests` workflow; see [Test reports](#test-reports)).
+
 ## Quick start
 
 ```bash
@@ -37,6 +39,7 @@ npm run report:allure                 # build the Allure report: allure-report/i
   - [Selecting an environment](#selecting-an-environment)
   - [Adding an environment (dev, qa, ...)](#adding-an-environment-dev-qa-)
   - [Test accounts](#test-accounts)
+- [Test reports](#test-reports)
 - [Continuous integration](#continuous-integration)
   - [Lint (`lint.yml`)](#lint-lintyml)
   - [Tests (`tests.yml`)](#tests-testsyml)
@@ -294,6 +297,26 @@ npm run users:sync
 ```
 
 These are public demo accounts of Rolnopol, so `local.json` is committed.
+
+## Test reports
+
+| Report                                | How to get to it                                                                                                  | When to use it                                                                              |
+| ------------------------------------- | ----------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| **Allure report on GitHub Pages**     | open https://tom23111992.github.io/rorlnopol_tests/, or the link in the **Summary** of a `Tests` run              | the latest CI run in the browser, nothing to download; with the history of the last 20 runs |
+| Allure report of a given run          | **Actions → Tests →** the run → **Artifacts → `allure-report`**, unzip, open `index.html`                         | any run of the last 14 days, not only the latest                                            |
+| Playwright HTML report of a given run | **Artifacts → `playwright-report`**, unzip, run `npx playwright show-report <folder>` (needed to open the traces) | Playwright's own view and the trace viewer                                                  |
+| Local reports                         | after `npm test`: `npm run report` (Playwright HTML), `npm run report:allure` and open `allure-report/index.html` | your own runs                                                                               |
+
+The page on GitHub Pages always shows the report of the run that finished last, from any branch and environment. It changes about a minute after the run; the browser may keep the previous version for up to 10 minutes (hard refresh: Cmd+Shift+R / Ctrl+F5). The run and branch it comes from are on the **Environment** tab. A run that is cancelled, or stopped because the environment is down, does not change it.
+
+What the Allure report contains:
+
+- **Tree by project**: `api`, `ui`, `mocked` → test file → `describe` → test. Each test shows its status, duration, retries, tags and the account it logged in as.
+- **Steps**: every test is a list of readable steps, without code lines. A browser step has a full-page screenshot of every open page at its end; the API calls named in the step are nested under it with their `request` and `response`. API tests have one step per call, `METHOD /path`, with the request and response. Passwords, tokens and cookies are masked.
+- **Before hooks**: data prepared through the API before a scenario (created users, fields, top-ups) is shown under _Before Hooks_, not as scenario steps.
+- **Trace**: browser tests have the Playwright trace attached (open it in https://trace.playwright.dev or with `npx playwright show-trace`).
+- **Environment** tab: environment, base and API URLs, browser, Playwright and Node.js versions, and in CI the branch, commit and a link to the run.
+- **History and trends**: the results of the last 20 CI runs, as trend charts and as the previous results of each test, which shows since when a test fails and whether it is flaky. Only results are kept for older runs, not their screenshots or requests.
 
 ## Continuous integration
 
