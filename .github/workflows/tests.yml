@@ -56,6 +56,17 @@ jobs:
 
       - uses: actions/checkout@v7
 
+      - name: Environment secrets
+        if: inputs.env != 'local'
+        env:
+          ENV_FILE: ${{ secrets[format('ENV_FILE_{0}', inputs.env)] }}
+        run: |
+          if [[ -n "$ENV_FILE" ]]; then
+            printf '%s\n' "$ENV_FILE" > ".env.$ENV"
+          else
+            echo "::notice::No secret ENV_FILE_${ENV^^}; src/config/envs/$ENV.json is used without a .env.$ENV file"
+          fi
+
       - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
@@ -113,20 +124,33 @@ jobs:
       - name: Runner resources
         run: echo "CPU cores $(nproc), memory $(free -g | awk '/Mem:/ {print $2}') GB" | tee -a "$GITHUB_STEP_SUMMARY"
 
-      - name: Start application and pull Playwright image
+      - name: Environment secrets
+        if: inputs.env != 'local'
+        env:
+          ENV_FILE: ${{ secrets[format('ENV_FILE_{0}', inputs.env)] }}
         run: |
-          if [[ "$PROJECT" != api ]]; then
-            image="mcr.microsoft.com/playwright:v$(node -p "require('@playwright/test/package.json').version")-noble"
-            echo "PLAYWRIGHT_IMAGE=$image" >> "$GITHUB_ENV"
-            docker pull --quiet "$image" &
-            pull=$!
+          if [[ -n "$ENV_FILE" ]]; then
+            printf '%s\n' "$ENV_FILE" > ".env.$ENV"
+          else
+            echo "::notice::No secret ENV_FILE_${ENV^^}; src/config/envs/$ENV.json is used without a .env.$ENV file"
           fi
-          if [[ "$ENV" == local ]]; then
-            docker compose up -d --build --wait
+
+      - name: Playwright image
+        if: matrix.project != 'api'
+        run: echo "PLAYWRIGHT_IMAGE=mcr.microsoft.com/playwright:v$(node -p "require('@playwright/test/package.json').version")-noble" >> "$GITHUB_ENV"
+
+      - name: Start application under test
+        if: inputs.env == 'local'
+        run: |
+          if [[ -n "${PLAYWRIGHT_IMAGE:-}" ]]; then
+            docker pull --quiet "$PLAYWRIGHT_IMAGE" &
           fi
-          if [[ -n "${pull:-}" ]]; then
-            wait "$pull"
-          fi
+          docker compose up -d --build --wait
+          wait
+
+      - name: Pull Playwright image
+        if: inputs.env != 'local' && matrix.project != 'api'
+        run: docker pull --quiet "$PLAYWRIGHT_IMAGE"
 
       - name: Run tests
         run: |

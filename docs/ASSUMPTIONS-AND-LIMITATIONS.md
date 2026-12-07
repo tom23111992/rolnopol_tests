@@ -21,7 +21,7 @@ What the framework takes for granted, where it stops, and what was found in the 
 ### Environment and tooling
 
 - Node.js 22 or newer, Docker with Compose v2, Chromium installed by Playwright.
-- A new environment (dev, qa) is added as one JSON file in `src/config/envs/`; secrets come from environment variables or CI secrets through `${VAR}` placeholders.
+- A new environment (dev, qa) is added as one JSON file in `src/config/envs/` and one option in the `Tests` workflow, whose secrets come from the repository secret `ENV_FILE_<NAME>`; only `local` is started by the workflow, other environments must already be running. The non-local path of the workflow has not been run yet, as no such environment exists; secrets come from environment variables or CI secrets through `${VAR}` placeholders.
 - CI runs on GitHub-hosted `ubuntu-latest` runners; every job starts its own application instance.
 
 ## Limitations
