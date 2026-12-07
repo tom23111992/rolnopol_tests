@@ -15,7 +15,8 @@ export default defineConfig(
       'blob-report/',
       'allure-results/',
       'allure-report/',
-      '**/*.mjs',
+      'allure-history/',
+      'allure-site/',
     ],
   },
   eslint.configs.recommended,
@@ -36,7 +37,30 @@ export default defineConfig(
         { allowExpressions: true, allowTypedFunctionExpressions: true },
       ],
       'no-console': 'error',
+      eqeqeq: ['error', 'always'],
+      'prefer-const': 'error',
+      'object-shorthand': 'error',
+      'no-param-reassign': 'error',
+      '@typescript-eslint/switch-exhaustiveness-check': 'error',
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: ['../../*', '**/src/*'],
+              message:
+                'Import other layers through their alias (@api, @config, @pages, @fixtures, ...).',
+            },
+          ],
+        },
+      ],
     },
+  },
+  {
+    files: ['**/*.mjs'],
+    extends: [tseslint.configs.disableTypeChecked],
+    languageOptions: { globals: { process: 'readonly' } },
+    rules: { '@typescript-eslint/explicit-function-return-type': 'off' },
   },
   {
     files: ['tests/**/*.ts', 'src/pages/**/*.ts', 'src/fixtures/**/*.ts', 'src/mocks/**/*.ts'],

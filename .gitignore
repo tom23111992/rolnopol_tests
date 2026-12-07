@@ -17,6 +17,8 @@ playwright/.auth/
 # Allure output
 allure-results/
 allure-report/
+allure-history/
+allure-site/
 
 # Local environment variables / secrets
 .env

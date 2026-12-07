@@ -39,12 +39,7 @@ const loadEnvFile = (name: string): unknown => {
 
 const withOverrides = (raw: unknown): unknown => {
   const baseUrl = readEnv('BASE_URL');
-  const apiUrl = readEnv('API_URL');
-  return {
-    ...(raw as object),
-    ...(baseUrl !== undefined && { baseUrl, apiUrl: `${baseUrl}/api` }),
-    ...(apiUrl !== undefined && { apiUrl }),
-  };
+  return { ...(raw as object), ...(baseUrl !== undefined && { baseUrl }) };
 };
 
 const resolveConfig = (): EnvConfig => {
@@ -58,7 +53,8 @@ const resolveConfig = (): EnvConfig => {
       `Invalid configuration in ${path.relative(PROJECT_ROOT, path.join(ENVS_DIR, `${name}.json`))}:\n${result.error.message}`,
     );
   }
-  return { name, ...result.data };
+  const baseUrl = result.data.baseUrl.replace(/\/+$/, '');
+  return { name, ...result.data, baseUrl, apiUrl: `${baseUrl}/api` };
 };
 
 export const config: Readonly<EnvConfig> = Object.freeze(resolveConfig());

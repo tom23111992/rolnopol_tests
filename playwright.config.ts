@@ -1,7 +1,7 @@
 import os from 'node:os';
 import { config } from '@config';
 import { defineConfig, devices } from '@playwright/test';
-import { allureReporter } from './src/reporting/reporters';
+import { allureReporter } from '@reporting';
 
 const isCI = !!process.env.CI;
 
@@ -25,17 +25,25 @@ export default defineConfig({
   },
   projects: [
     {
+      name: 'environment',
+      testDir: './tests/environment',
+      retries: 0,
+    },
+    {
       name: 'api',
       testDir: './tests/api',
+      dependencies: ['environment'],
     },
     {
       name: 'ui',
       testDir: './tests/ui',
+      dependencies: ['environment'],
       use: { ...devices['Desktop Chrome'], trace: 'on' },
     },
     {
       name: 'mocked',
       testDir: './tests/mocked',
+      dependencies: ['environment'],
       use: { ...devices['Desktop Chrome'], trace: 'on' },
     },
   ],

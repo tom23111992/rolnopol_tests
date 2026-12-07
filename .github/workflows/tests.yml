@@ -1,6 +1,11 @@
 name: Tests
 
 on:
+  pull_request:
+    branches: [main]
+    paths-ignore:
+      - '**/*.md'
+      - 'docs/**'
   workflow_dispatch:
     inputs:
       env:
@@ -8,6 +13,7 @@ on:
         type: choice
         options:
           - local
+          - qa
         default: local
       shards:
         description: Runners per project (1-10)
@@ -36,10 +42,10 @@ jobs:
     outputs:
       matrix: ${{ steps.matrix.outputs.include }}
     env:
-      ENV: ${{ inputs.env }}
+      ENV: ${{ inputs.env || 'local' }}
       HUSKY: '0'
-      SHARDS: ${{ inputs.shards }}
-      WORKERS: ${{ inputs.workers }}
+      SHARDS: ${{ inputs.shards || 3 }}
+      WORKERS: ${{ inputs.workers || '4' }}
       MAX_TESTS_WITHOUT_SHARDING: '20'
       SHARDED_PROJECTS: ui mocked
     steps:
@@ -56,17 +62,6 @@ jobs:
 
       - uses: actions/checkout@v7
 
-      - name: Environment secrets
-        if: inputs.env != 'local'
-        env:
-          ENV_FILE: ${{ secrets[format('ENV_FILE_{0}', inputs.env)] }}
-        run: |
-          if [[ -n "$ENV_FILE" ]]; then
-            printf '%s\n' "$ENV_FILE" > ".env.$ENV"
-          else
-            echo "::notice::No secret ENV_FILE_${ENV^^}; src/config/envs/$ENV.json is used without a .env.$ENV file"
-          fi
-
       - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
@@ -74,12 +69,29 @@ jobs:
 
       - run: npm ci
 
+      - name: Check environment
+        if: (inputs.env || 'local') != 'local'
+        run: |
+          set -o pipefail
+          if FORCE_COLOR=0 npx playwright test --project=environment --reporter=list | tee "$RUNNER_TEMP/environment-check.log"; then
+            echo "Environment \`$ENV\` is up." >> "$GITHUB_STEP_SUMMARY"
+          else
+            reason=$(grep -m 2 -E 'is down:|Received:' "$RUNNER_TEMP/environment-check.log" | sed 's/^ *//' | paste -sd ' ' - || true)
+            {
+              echo "## :x: Environment \`$ENV\` is down"
+              echo
+              echo "No tests were started. ${reason:-The configuration or the healthcheck failed, see the log of the Check environment step.}"
+            } >> "$GITHUB_STEP_SUMMARY"
+            echo "::error title=Environment $ENV is down::${reason:-see the Check environment step}"
+            exit 1
+          fi
+
       - id: matrix
         name: Split projects into jobs
         run: |
           include='[]'
           for project in api ui mocked; do
-            tests=$(npx playwright test --list --project="$project" 2>/dev/null \
+            tests=$(npx playwright test --list --no-deps --project="$project" 2>/dev/null \
               | sed -n 's/^Total: \([0-9]*\) tests\{0,1\} in .*/\1/p' || true)
             tests=${tests:-0}
             if [[ " $SHARDED_PROJECTS " == *" $project "* ]] && (( tests > MAX_TESTS_WITHOUT_SHARDING )); then
@@ -105,11 +117,11 @@ jobs:
       matrix:
         include: ${{ fromJSON(needs.setup.outputs.matrix) }}
     env:
-      ENV: ${{ inputs.env }}
+      ENV: ${{ inputs.env || 'local' }}
       HUSKY: '0'
       PROJECT: ${{ matrix.project }}
       SHARD: ${{ matrix.shard }}/${{ matrix.total }}
-      WORKERS: ${{ inputs.workers }}
+      WORKERS: ${{ inputs.workers || '4' }}
       PLAYWRIGHT_BLOB_OUTPUT_NAME: report-${{ matrix.project }}-${{ matrix.shard }}.zip
     steps:
       - uses: actions/checkout@v7
@@ -124,23 +136,12 @@ jobs:
       - name: Runner resources
         run: echo "CPU cores $(nproc), memory $(free -g | awk '/Mem:/ {print $2}') GB" | tee -a "$GITHUB_STEP_SUMMARY"
 
-      - name: Environment secrets
-        if: inputs.env != 'local'
-        env:
-          ENV_FILE: ${{ secrets[format('ENV_FILE_{0}', inputs.env)] }}
-        run: |
-          if [[ -n "$ENV_FILE" ]]; then
-            printf '%s\n' "$ENV_FILE" > ".env.$ENV"
-          else
-            echo "::notice::No secret ENV_FILE_${ENV^^}; src/config/envs/$ENV.json is used without a .env.$ENV file"
-          fi
-
       - name: Playwright image
         if: matrix.project != 'api'
         run: echo "PLAYWRIGHT_IMAGE=mcr.microsoft.com/playwright:v$(node -p "require('@playwright/test/package.json').version")-noble" >> "$GITHUB_ENV"
 
       - name: Start application under test
-        if: inputs.env == 'local'
+        if: (inputs.env || 'local') == 'local'
         run: |
           if [[ -n "${PLAYWRIGHT_IMAGE:-}" ]]; then
             docker pull --quiet "$PLAYWRIGHT_IMAGE" &
@@ -149,12 +150,12 @@ jobs:
           wait
 
       - name: Pull Playwright image
-        if: inputs.env != 'local' && matrix.project != 'api'
+        if: (inputs.env || 'local') != 'local' && matrix.project != 'api'
         run: docker pull --quiet "$PLAYWRIGHT_IMAGE"
 
       - name: Run tests
         run: |
-          args=(--project="$PROJECT" --shard="$SHARD" --reporter=list,github,blob --pass-with-no-tests)
+          args=(--project="$PROJECT" --no-deps --shard="$SHARD" --reporter=list,github,blob --pass-with-no-tests)
           if [[ "$WORKERS" != auto ]]; then
             args+=(--workers="$WORKERS")
           fi
@@ -168,7 +169,7 @@ jobs:
           fi
 
       - name: Application logs
-        if: failure() && inputs.env == 'local'
+        if: failure() && (inputs.env || 'local') == 'local'
         run: docker compose logs rolnopol
 
       - uses: actions/upload-artifact@v7
@@ -182,12 +183,13 @@ jobs:
   report:
     name: Merge reports
     needs: test
-    if: ${{ !cancelled() }}
+    if: ${{ !cancelled() && needs.test.result != 'skipped' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
       contents: write
     env:
+      ENV: ${{ inputs.env || 'local' }}
       HUSKY: '0'
     steps:
       - uses: actions/checkout@v7
@@ -208,8 +210,26 @@ jobs:
       - name: Merge reports
         run: npx playwright merge-reports --config=playwright.merge.config.ts ./all-blob-reports
 
+      - name: Restore Allure history
+        run: |
+          mkdir -p allure-history
+          if git fetch --quiet --depth 1 origin gh-pages; then
+            git show FETCH_HEAD:history/history.jsonl > allure-history/history.jsonl 2>/dev/null \
+              || rm -f allure-history/history.jsonl
+          fi
+          if [[ -f allure-history/history.jsonl ]]; then
+            cp allure-history/history.jsonl allure-history/previous.jsonl
+          fi
+          echo "Previous runs in the Allure history: $(cat allure-history/history.jsonl 2>/dev/null | wc -l)"
+
       - name: Allure report
         run: npx allure generate allure-results
+
+      - name: Allure report for GitHub Pages
+        if: github.event_name != 'pull_request'
+        run: npx allure generate allure-results
+        env:
+          ALLURE_TARGET: site
 
       - name: Test summary
         run: npm run report:summary -- results.json
@@ -229,11 +249,14 @@ jobs:
           retention-days: 14
 
       - name: Publish Allure report to GitHub Pages
+        if: github.event_name != 'pull_request'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           site=$(mktemp -d)
-          cp allure-report/index.html "$site/index.html"
+          cp -R allure-site/. "$site/"
+          mkdir "$site/history"
+          cp allure-history/history.jsonl "$site/history/history.jsonl"
           touch "$site/.nojekyll"
           cd "$site"
           git init --quiet --initial-branch gh-pages
