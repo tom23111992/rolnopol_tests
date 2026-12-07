@@ -52,6 +52,7 @@ jobs:
       WORKERS: ${{ inputs.workers || '4' }}
       MAX_TESTS_WITHOUT_SHARDING: '20'
       SHARDED_PROJECTS: ui mocked
+      FULL_RUN_PATHS: ^(playwright\.config\.ts|package(-lock)?\.json|\.nvmrc|tsconfig\.json|docker-compose\.yml|docker/|\.github/workflows/tests\.yml|src/config/envs/|src/reporting/global-setup\.ts|src/fixtures/shared-sessions\.ts)
     steps:
       - name: Validate inputs
         run: |
@@ -65,6 +66,8 @@ jobs:
           fi
 
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: ${{ github.event_name == 'pull_request' && 2 || 1 }}
 
       - uses: actions/setup-node@v7
         with:
@@ -72,6 +75,20 @@ jobs:
           cache: npm
 
       - run: npm ci
+
+      - id: changes
+        name: Select tests for the pull request
+        if: github.event_name == 'pull_request'
+        run: |
+          changed=$(git diff --name-only HEAD^1)
+          echo "Changed files:"
+          echo "$changed"
+          if full=$(grep -m 1 -E "$FULL_RUN_PATHS" <<< "$changed"); then
+            echo "All tests: \`$full\` changed." | tee -a "$GITHUB_STEP_SUMMARY"
+          else
+            echo "only-changed=HEAD^1" >> "$GITHUB_OUTPUT"
+            echo "Only the tests affected by the changed files (\`--only-changed\`)." | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
 
       - name: Check environment
         if: (inputs.env || 'local') != 'local'
@@ -92,21 +109,35 @@ jobs:
 
       - id: matrix
         name: Split projects into jobs
+        env:
+          ONLY_CHANGED: ${{ steps.changes.outputs.only-changed }}
         run: |
           include='[]'
           for project in api ui mocked; do
-            tests=$(npx playwright test --list --no-deps --project="$project" 2>/dev/null \
-              | sed -n 's/^Total: \([0-9]*\) tests\{0,1\} in .*/\1/p' || true)
+            args=(--list --no-deps --project="$project")
+            if [[ -n "$ONLY_CHANGED" ]]; then
+              args+=(--only-changed="$ONLY_CHANGED")
+            fi
+            list=$(npx playwright test "${args[@]}" 2>/dev/null || true)
+            tests=$(sed -n 's/^Total: \([0-9]*\) tests\{0,1\} in .*/\1/p' <<< "$list")
             tests=${tests:-0}
+            files=''
+            if [[ -n "$ONLY_CHANGED" ]]; then
+              files=$(sed -n 's/^  \[[^]]*\] › \([^:]*\):.*/\1/p' <<< "$list" | sort -u | paste -sd ' ' -)
+            fi
+            if (( tests == 0 )); then
+              echo "$project: no tests to run" | tee -a "$GITHUB_STEP_SUMMARY"
+              continue
+            fi
             if [[ " $SHARDED_PROJECTS " == *" $project "* ]] && (( tests > MAX_TESTS_WITHOUT_SHARDING )); then
               total=$(( tests < SHARDS ? tests : SHARDS ))
             else
               total=1
             fi
-            echo "$project: $tests tests, $total job(s)" | tee -a "$GITHUB_STEP_SUMMARY"
+            echo "$project: $tests tests, $total job(s)${files:+: $files}" | tee -a "$GITHUB_STEP_SUMMARY"
             for shard in $(seq 1 "$total"); do
-              include=$(jq -c --arg project "$project" --argjson shard "$shard" --argjson total "$total" \
-                '. + [{project: $project, shard: $shard, total: $total}]' <<< "$include")
+              include=$(jq -c --arg project "$project" --argjson shard "$shard" --argjson total "$total" --arg files "$files" \
+                '. + [{project: $project, shard: $shard, total: $total, files: $files}]' <<< "$include")
             done
           done
           echo "include=$include" >> "$GITHUB_OUTPUT"
@@ -114,6 +145,7 @@ jobs:
   test:
     name: ${{ matrix.project }} ${{ matrix.shard }}/${{ matrix.total }}
     needs: setup
+    if: needs.setup.outputs.matrix != '[]'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
@@ -124,6 +156,7 @@ jobs:
       ENV: ${{ inputs.env || 'local' }}
       HUSKY: '0'
       PROJECT: ${{ matrix.project }}
+      FILES: ${{ matrix.files }}
       SHARD: ${{ matrix.shard }}/${{ matrix.total }}
       WORKERS: ${{ inputs.workers || '4' }}
       PLAYWRIGHT_BLOB_OUTPUT_NAME: report-${{ matrix.project }}-${{ matrix.shard }}.zip
@@ -162,6 +195,10 @@ jobs:
           args=(--project="$PROJECT" --no-deps --shard="$SHARD" --reporter=list,github,blob --pass-with-no-tests)
           if [[ "$WORKERS" != auto ]]; then
             args+=(--workers="$WORKERS")
+          fi
+          if [[ -n "$FILES" ]]; then
+            read -ra files <<< "$FILES"
+            args+=("${files[@]}")
           fi
           if [[ "$PROJECT" == api ]]; then
             npx playwright test "${args[@]}"
