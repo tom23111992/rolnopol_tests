@@ -21,7 +21,7 @@ What the framework takes for granted, where it stops, and what was found in the 
 ### Environment and tooling
 
 - Node.js 22 or newer, Docker with Compose v2, Chromium installed by Playwright.
-- A new environment (dev, qa) is added as one JSON file in `src/config/envs/` and one option in the `Tests` workflow, whose secrets come from the repository secret `ENV_FILE_<NAME>`; only `local` is started by the workflow, other environments must already be running and are checked first (`environment` project). `qa.json` is a sample with made-up data on a `.example` address that never resolves; it shows the handling of an environment that is down; its passwords are made up and written in the file, so it needs no secret. A real shared environment has not been run yet; secrets come from environment variables or CI secrets through `${VAR}` placeholders.
+- A new environment (dev, qa) is added as one JSON file in `src/config/envs/` and one option in the `Tests` workflow; only `local` is started by the workflow, other environments must already be running and are checked first (`environment` project). `qa.json` is a sample with made-up data on a `.example` address that never resolves; it shows the handling of an environment that is down; its passwords are made up and written in the file. A real shared environment has not been run yet.
 - CI runs on GitHub-hosted `ubuntu-latest` runners; every job starts its own application instance.
 
 ## Limitations
@@ -32,6 +32,11 @@ What the framework takes for granted, where it stops, and what was found in the 
 - **One environment.** Only `local` exists. The configuration supports more, but none was available to verify against.
 - **No visual, accessibility or load tests.** The API response time budget checks single calls in a functional test, not behaviour under load.
 - **Pages hidden by the server.** Some pages (for example `/weather.html`) are blocked on the server when their feature flag is off and return the 404 page. Browser mocks cannot help there, because the HTML never reaches the browser.
+
+### Secrets and test accounts
+
+- Passwords of the test accounts are kept in the environment files (`src/config/envs/<env>.json`), in plain text for `local` and the sample `qa`, or as `${VARIABLE}` placeholders filled in from the shell or a git-ignored `.env.<env>` file. The workflow passes no secrets to the tests, so in CI it can run only environments whose files need none.
+- For shared environments the accounts and passwords should come from a secrets store (e.g. AWS Secrets Manager or an encrypted file in AWS S3, 1Password, HashiCorp Vault) that the framework reads through an integration: the environment file keeps only keys, for example `"withData": { "secret": "rolnopol/qa/users/with-data" }`, and the configuration fetches the users by these keys when the run starts, locally with the developer's access and in CI with the runner's identity (e.g. OIDC to AWS or a 1Password service account). Passwords would then not be in the repository, in `.env` files or in CI settings, and rotating them would need no change in the repository. This integration is not built.
 
 ### Timing
 
